@@ -117,10 +117,20 @@ class MapSpotLayer {
         return `${this.assetBaseUrl}/${relativePath.replace(/^\/+/, '')}`;
     }
 
-    setOrigin(x, y, label = 'Posisi Kamu') {
+    updateUserOrigin(x, y, label = 'Posisi Kamu', { focus = true } = {}) {
         this.origin = { x: Number(x), y: Number(y), label };
+        this.clearRoute();
         this.#renderUserMarker();
         this.#syncOverlayPositions();
+
+        if (focus) {
+            const targetZoom = Math.max(this.viewport.getState().zoom, 1.45);
+            this.viewport.focusOn(this.origin.x, this.origin.y, targetZoom, this.getDetailPanelRect());
+        }
+    }
+
+    setOrigin(x, y, label = 'Posisi Kamu') {
+        this.updateUserOrigin(x, y, label, { focus: false });
     }
 
     updateSpots(nextSpots) {
@@ -386,10 +396,9 @@ class MapSpotLayer {
 
             if (spot.render_mode === 'polygon' && spot.polygon_points) {
                 this.#renderPolygonZone(spot);
-                this.#renderZoneBadge(spot);
-            } else {
-                this.#renderSpotPin(spot);
             }
+
+            this.#renderSpotPin(spot);
         }
 
         this.#renderUserMarker();
@@ -400,64 +409,17 @@ class MapSpotLayer {
     #renderPolygonZone(spot) {
         const polygon = createSvgElement('polygon', {
             points: spot.polygon_points,
-            fill: 'rgba(217, 119, 6, 0.24)',
+            fill: 'rgba(217, 119, 6, 0.22)',
             stroke: '#d97706',
             'stroke-width': '2.5',
             'stroke-linejoin': 'round',
-            class: 'map-zone-polygon cursor-pointer transition-colors duration-150',
+            'pointer-events': 'none',
+            class: 'map-zone-polygon pointer-events-none',
             'data-spot-id': spot.id,
-        });
-
-        polygon.addEventListener('pointerenter', () => {
-            if (this.selectedSpotId !== spot.id) {
-                polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.4)');
-                polygon.setAttribute('stroke-width', '3.2');
-            }
-        });
-
-        polygon.addEventListener('pointerleave', () => {
-            this.#applyPolygonVisualState(spot.id, polygon);
-        });
-
-        polygon.addEventListener('click', (event) => {
-            if (this.viewport.wasRecentlyDragged() || this.#isCoordinateModeActive()) {
-                return;
-            }
-            event.stopPropagation();
-            this.selectSpot(spot.id);
         });
 
         this.zonesLayer.appendChild(polygon);
         this.polygonBySpotId.set(spot.id, polygon);
-    }
-
-    #renderZoneBadge(spot) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.dataset.spotId = String(spot.id);
-        btn.className = 'map-pin-item pointer-events-auto absolute top-0 left-0 z-10 flex items-center gap-1.5 rounded-full border border-amber-500/90 bg-amber-50/95 px-2.5 py-1 text-[11px] font-semibold text-amber-900 shadow-md backdrop-blur-sm transition-transform duration-150 hover:z-30 hover:scale-105 hover:bg-amber-100';
-
-        const iconWrap = document.createElement('span');
-        iconWrap.className = 'flex h-3.5 w-3.5 items-center justify-center text-amber-700';
-        iconWrap.innerHTML = `<svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CATEGORY_GLYPHS.gazebo}</svg>`;
-
-        const label = document.createElement('span');
-        label.className = 'whitespace-nowrap leading-none';
-        label.textContent = spot.name;
-
-        btn.append(iconWrap, label);
-
-        btn.addEventListener('click', (event) => {
-            if (this.viewport.wasRecentlyDragged() || this.#isCoordinateModeActive()) {
-                return;
-            }
-            event.stopPropagation();
-            this.selectSpot(spot.id);
-        });
-
-        this.pinsOverlay.appendChild(btn);
-        this.pinButtonBySpotId.set(spot.id, btn);
-        this.pinItems.push({ el: btn, x: spot.coordinate.x, y: spot.coordinate.y });
     }
 
     #renderSpotPin(spot) {
@@ -638,9 +600,6 @@ class MapSpotLayer {
                 badge.classList.toggle('ring-4', isSelected || isMatched);
                 badge.classList.toggle('ring-blue-400/50', isSelected);
                 badge.classList.toggle('ring-emerald-400/75', !isSelected && isMatched);
-            } else {
-                btn.classList.toggle('ring-4', isSelected || isMatched);
-                btn.classList.toggle('ring-amber-400/70', isSelected || isMatched);
             }
 
             if (tooltip) {

@@ -69,7 +69,15 @@
             animation: route-flow 1.2s linear infinite;
         }
 
-        .map-pin-item,
+        .map-pin-item {
+            transition: opacity 180ms ease;
+            will-change: transform;
+        }
+
+        #visitor-origin-marker {
+            will-change: transform;
+        }
+
         .map-zone-polygon {
             transition: opacity 180ms ease;
         }
@@ -256,6 +264,119 @@
         </section>
 
         <div
+            id="qr-location-toast"
+            data-flash-error="{{ session('error') ?? '' }}"
+            class="pointer-events-none fixed bottom-20 left-1/2 z-50 hidden max-w-[90vw] -translate-x-1/2 rounded-2xl bg-slate-900/95 px-4 py-2.5 text-center text-xs font-semibold text-white shadow-xl backdrop-blur-md sm:bottom-6"
+        ></div>
+
+        <div
+            id="qr-scanner-modal"
+            aria-hidden="true"
+            class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+        >
+            <div class="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Scan QR Lokasi</h2>
+                        <p class="text-xs text-slate-500">Perbarui titik "Posisi Kamu" berdasarkan QR checkpoint.</p>
+                    </div>
+                    <button
+                        id="btn-close-qr-modal"
+                        type="button"
+                        aria-label="Tutup scanner QR"
+                        class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+                    >
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="px-5 pt-4">
+                    <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+                        <button
+                            id="qr-tab-camera"
+                            type="button"
+                            role="tab"
+                            aria-selected="true"
+                            class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition"
+                        >
+                            Kamera
+                        </button>
+                        <button
+                            id="qr-tab-manual"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            class="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-slate-900"
+                        >
+                            Input Manual
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-5">
+                    <p
+                        id="qr-modal-error"
+                        class="mb-3 hidden rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+                    ></p>
+
+                    <div id="qr-panel-camera" class="space-y-3">
+                        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-900">
+                            <div id="qr-reader" class="min-h-[240px] w-full"></div>
+                        </div>
+                        <p id="qr-camera-status" class="text-center text-xs text-slate-500">
+                            Arahkan kamera ke QR Checkpoint Janti Park.
+                        </p>
+                    </div>
+
+                    <div id="qr-panel-manual" class="hidden space-y-4">
+                        <form id="qr-manual-form" class="space-y-2.5">
+                            <label for="qr-manual-input" class="block text-xs font-semibold text-slate-700">
+                                Kode Checkpoint atau URL QR
+                            </label>
+                            <div class="flex gap-2">
+                                <input
+                                    id="qr-manual-input"
+                                    type="text"
+                                    placeholder="Misal: JP-MASJID-01"
+                                    class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                                />
+                                <button
+                                    id="qr-manual-submit"
+                                    type="submit"
+                                    class="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                                >
+                                    Terapkan Lokasi
+                                </button>
+                            </div>
+                        </form>
+
+                        @if (! empty($qrCheckpoints))
+                            <div>
+                                <p class="mb-2 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+                                    Pilih Cepat Checkpoint
+                                </p>
+                                <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                    @foreach ($qrCheckpoints as $cp)
+                                        <button
+                                            type="button"
+                                            data-qr-quick="{{ $cp['code'] }}"
+                                            class="flex flex-col items-start rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left transition hover:border-blue-400 hover:bg-blue-50"
+                                        >
+                                            <span class="font-mono text-xs font-bold text-blue-700">{{ $cp['code'] }}</span>
+                                            <span class="truncate text-[11px] text-slate-600">{{ $cp['location_name'] }}</span>
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div
             id="photo-lightbox"
             class="fixed inset-0 z-50 hidden flex-col items-center justify-center gap-3 bg-slate-950/80 p-4 backdrop-blur-sm"
         >
@@ -273,7 +394,7 @@
             <p id="photo-lightbox-caption" class="max-w-lg text-center text-sm font-medium text-white/90"></p>
         </div>
 
-        <div class="pointer-events-none fixed top-3 left-3 right-[4.25rem] z-30 flex flex-col gap-2 sm:top-4 sm:left-4 md:right-20 lg:max-w-[960px]">
+        <div class="pointer-events-none fixed top-3 left-3 right-[4.25rem] z-30 flex flex-col gap-2 sm:top-4 sm:left-4 md:right-20 lg:max-w-[1140px]">
             <div class="flex flex-wrap items-center gap-2">
                 <header class="pointer-events-auto flex w-fit items-center gap-2.5 rounded-2xl border border-emerald-950/10 bg-white/90 px-3.5 py-2 shadow-lg backdrop-blur-md">
                     @if ($logoAssetUrl)
@@ -353,7 +474,7 @@
                     </div>
                 </div>
 
-                <div class="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-emerald-950/10 bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
+                <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-emerald-950/10 bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
                     <label for="map-date-filter" class="sr-only">Tanggal ketersediaan</label>
                     <input
                         id="map-date-filter"
@@ -368,6 +489,25 @@
                         class="whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95"
                     >
                         Simulasi Reservasi
+                    </a>
+                    <button
+                        id="btn-open-qr-modal"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-95"
+                    >
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <rect x="3" y="3" width="7" height="7" rx="1" />
+                            <rect x="14" y="3" width="7" height="7" rx="1" />
+                            <rect x="3" y="14" width="7" height="7" rx="1" />
+                            <path stroke-linecap="round" d="M14 14h3v3h-3zM20 14v3M14 20h6" />
+                        </svg>
+                        <span>Scan QR</span>
+                    </button>
+                    <a
+                        href="{{ route('qr.index') }}"
+                        class="whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                    >
+                        Daftar QR
                     </a>
                 </div>
             </div>
@@ -526,18 +666,22 @@
         $mapBootstrap = [
             'spots' => $spotsPayload,
             'defaultOrigin' => $defaultOrigin,
+            'activeCheckpoint' => $activeCheckpoint,
             'userPinAssetUrl' => $userPinAssetUrl,
             'routeEndpoint' => route('map.route'),
             'spotsEndpoint' => route('map.spots'),
             'searchEndpoint' => route('map.search'),
+            'qrResolveEndpoint' => route('qr.resolve'),
             'reservationsUrl' => route('reservations.index'),
             'assetBaseUrl' => rtrim(asset(''), '/'),
             'selectedDate' => $selectedDate,
         ];
     @endphp
     <script id="map-bootstrap-data" type="application/json">@json($mapBootstrap)</script>
+    <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script defer src="{{ asset('js/map-viewport.js') }}"></script>
     <script defer src="{{ asset('js/map-spots.js') }}"></script>
     <script defer src="{{ asset('js/map-search.js') }}"></script>
+    <script defer src="{{ asset('js/map-qr.js') }}"></script>
 </body>
 </html>

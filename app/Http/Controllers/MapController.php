@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domain\Map\Coordinate;
+use App\Domain\Map\QrLocationMatcher;
 use App\Domain\Map\ShortestPathFinder;
 use App\Domain\Map\SpotFactory;
 use App\Domain\Map\Spots\AbstractSpot;
@@ -18,7 +19,7 @@ use Illuminate\Http\Request;
 
 class MapController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, QrLocationMatcher $matcher): View
     {
         $date = $this->resolveTargetDate($request->query('date'));
 
@@ -28,20 +29,46 @@ class MapController extends Controller
             ->values()
             ->all();
 
-        $checkpoint = QrCheckpoint::query()->where('code', 'JP-LOKET-01')->first()
-            ?? QrCheckpoint::query()->first();
+        $checkpointParam = $request->query('checkpoint');
+        $activeCheckpoint = is_string($checkpointParam) && trim($checkpointParam) !== ''
+            ? $matcher->match($checkpointParam)
+            : null;
 
-        $defaultOrigin = $checkpoint
-            ? [
-                'x' => $checkpoint->pos_x,
-                'y' => $checkpoint->pos_y,
-                'label' => $checkpoint->location_name,
-            ]
-            : [
-                'x' => 500,
-                'y' => 620,
-                'label' => 'Loket Tiket Masuk',
+        if ($activeCheckpoint !== null) {
+            $defaultOrigin = [
+                'x' => $activeCheckpoint['x'],
+                'y' => $activeCheckpoint['y'],
+                'label' => $activeCheckpoint['location_name'],
+                'code' => $activeCheckpoint['code'],
             ];
+        } else {
+            $checkpoint = QrCheckpoint::query()->where('code', 'JP-LOKET-01')->first()
+                ?? QrCheckpoint::query()->first();
+
+            $defaultOrigin = $checkpoint
+                ? [
+                    'x' => $checkpoint->pos_x,
+                    'y' => $checkpoint->pos_y,
+                    'label' => $checkpoint->location_name,
+                    'code' => $checkpoint->code,
+                ]
+                : [
+                    'x' => 500,
+                    'y' => 620,
+                    'label' => 'Loket Tiket Masuk',
+                    'code' => null,
+                ];
+        }
+
+        $qrCheckpoints = QrCheckpoint::query()
+            ->orderBy('code')
+            ->get(['code', 'location_name'])
+            ->map(static fn (QrCheckpoint $cp): array => [
+                'code' => $cp->code,
+                'location_name' => $cp->location_name,
+            ])
+            ->values()
+            ->all();
 
         return view('map.index', [
             'mapAssetUrl' => $this->resolvePublicAsset('assets/map/denah-janti-park'),
@@ -52,6 +79,8 @@ class MapController extends Controller
             'selectedDate' => $date,
             'spotsPayload' => $spotsPayload,
             'defaultOrigin' => $defaultOrigin,
+            'activeCheckpoint' => $activeCheckpoint,
+            'qrCheckpoints' => $qrCheckpoints,
         ]);
     }
 
