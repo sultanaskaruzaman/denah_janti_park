@@ -90,6 +90,16 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+
+        @media (max-width: 767px) {
+            #spot-detail-panel.sheet-snapping {
+                transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            #sheet-drag-area {
+                touch-action: none;
+            }
+        }
     </style>
 </head>
 <body class="h-screen w-screen overflow-hidden select-none antialiased text-slate-800 bg-[#e9f2ec]">
@@ -122,43 +132,141 @@
                         />
                     @else
                         <g id="map-placeholder-layer">
-                            <rect x="0" y="0" width="1000" height="700" rx="24" fill="#edf7ef" />
-                            <rect x="24" y="24" width="952" height="652" rx="20" fill="#dff0e3" stroke="#86c59a" stroke-width="2.5" />
+                            <rect x="0" y="0" width="1000" height="700" rx="22" fill="#f3f6f1" />
 
-                            <rect x="60" y="65" width="245" height="165" rx="18" fill="#d0ead6" stroke="#9ad0a9" stroke-width="1.5" />
-                            <rect x="470" y="65" width="260" height="110" rx="16" fill="#d7eedc" stroke="#9ad0a9" stroke-width="1.5" />
-                            <rect x="770" y="185" width="180" height="140" rx="16" fill="#d7eedc" stroke="#9ad0a9" stroke-width="1.5" />
+                            <polygon
+                                points="40,44 218,74 300,190 236,314 338,464 442,534 652,584 832,582 824,478 932,494 958,672 296,626 322,542 142,300 176,174"
+                                fill="#eae4d7"
+                                stroke="#cfc8b8"
+                                stroke-width="2"
+                                stroke-linejoin="round"
+                            />
 
-                            <rect x="550" y="405" width="145" height="98" rx="22" fill="#bae6fd" stroke="#38bdf8" stroke-width="2.5" />
-                            <path d="M575 445 Q595 436 615 445 T655 445" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" />
-                            <path d="M575 468 Q595 459 615 468 T655 468" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" />
+                            <g stroke="#d9d2c3" stroke-width="1.5" opacity="0.85">
+                                <line x1="360" y1="600" x2="360" y2="620" />
+                                <line x1="395" y1="603" x2="395" y2="623" />
+                                <line x1="430" y1="606" x2="430" y2="626" />
+                                <line x1="465" y1="609" x2="465" y2="629" />
+                                <line x1="560" y1="616" x2="560" y2="636" />
+                                <line x1="595" y1="619" x2="595" y2="639" />
+                                <line x1="860" y1="530" x2="884" y2="530" />
+                                <line x1="864" y1="565" x2="888" y2="565" />
+                                <line x1="868" y1="600" x2="892" y2="600" />
+                            </g>
 
-                            <rect x="705" y="472" width="122" height="86" rx="26" fill="#bae6fd" stroke="#38bdf8" stroke-width="2.5" />
-                            <path d="M730 510 Q748 502 766 510 T802 510" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" />
+                            <polygon
+                                points="164,90 250,48 346,32 512,44 528,118 468,248 548,260 568,354 630,392 694,458 824,472 832,588 648,584 440,566 392,478 236,348 258,218 286,164 166,144"
+                                fill="#d6edd8"
+                                stroke="#8cc494"
+                                stroke-width="2.4"
+                                stroke-linejoin="round"
+                            />
 
-                            <rect x="415" y="592" width="215" height="68" rx="12" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5" />
+                            <path
+                                d="M166,92 C194,64 240,54 276,68 C292,102 292,138 274,164 C236,162 188,154 164,132 Z"
+                                fill="#a9d9ae"
+                                stroke="#7ab882"
+                                stroke-width="1.6"
+                            />
 
-                            <g fill="none" stroke="#94a3b8" stroke-width="3" stroke-dasharray="8 7" stroke-linecap="round" stroke-linejoin="round" opacity="0.8">
-                                <polyline points="500,585 480,515 295,515 265,415 365,315 255,225 155,145" />
-                                <polyline points="480,515 490,410 560,295 600,185 755,265 755,405 720,520 615,450 480,515" />
-                                <line x1="265" y1="415" x2="490" y2="410" />
-                                <line x1="365" y1="315" x2="490" y2="410" />
-                                <line x1="365" y1="315" x2="560" y2="295" />
-                                <line x1="490" y1="410" x2="615" y2="450" />
-                                <line x1="560" y1="295" x2="755" y2="265" />
-                                <line x1="615" y1="450" x2="755" y2="405" />
+                            <rect x="276" y="42" width="76" height="48" rx="14" fill="#c3e5c4" stroke="#8dc493" stroke-width="1.5" />
+
+                            <rect x="358" y="68" width="110" height="34" rx="8" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.5" />
+                            <rect x="266" y="208" width="28" height="32" rx="6" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+                            <rect x="298" y="216" width="28" height="32" rx="6" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+                            <rect x="256" y="242" width="38" height="32" rx="7" fill="#f3d8bc" stroke="#d8ab7e" stroke-width="1.5" />
+                            <rect x="238" y="282" width="36" height="32" rx="7" fill="#ece6da" stroke="#c9c1b0" stroke-width="1.5" />
+                            <rect x="254" y="346" width="46" height="28" rx="6" transform="rotate(28 277 360)" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+                            <rect x="308" y="392" width="52" height="26" rx="6" transform="rotate(24 334 405)" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+                            <rect x="424" y="224" width="36" height="32" rx="7" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+
+                            <rect x="526" y="360" width="54" height="38" rx="10" fill="#f5dfc5" stroke="#d8b48c" stroke-width="1.5" />
+                            <rect x="514" y="404" width="44" height="34" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
+                            <rect x="554" y="428" width="36" height="32" rx="8" fill="#f3d8bc" stroke="#d8ab7e" stroke-width="1.5" />
+                            <rect x="616" y="520" width="40" height="36" rx="8" fill="#f3d8bc" stroke="#d8ab7e" stroke-width="1.5" />
+
+                            <rect x="400" y="432" width="34" height="24" rx="5" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+                            <rect x="438" y="434" width="30" height="24" rx="5" fill="#f4d8c8" stroke="#d4aa94" stroke-width="1.4" />
+                            <rect x="444" y="518" width="64" height="18" rx="5" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+                            <rect x="442" y="544" width="68" height="22" rx="5" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+                            <rect x="516" y="484" width="20" height="42" rx="5" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+                            <rect x="536" y="460" width="46" height="18" rx="5" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+                            <rect x="598" y="516" width="20" height="48" rx="5" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+
+                            <rect x="694" y="482" width="106" height="18" rx="5" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+                            <rect x="684" y="570" width="114" height="18" rx="5" fill="#dfd5e8" stroke="#c0b1cf" stroke-width="1.4" />
+
+                            <rect x="364" y="110" width="84" height="60" rx="12" transform="rotate(14 406 140)" fill="#a5defa" stroke="#53b3e3" stroke-width="2" />
+                            <rect x="454" y="132" width="54" height="82" rx="12" transform="rotate(16 481 173)" fill="#a5defa" stroke="#53b3e3" stroke-width="2" />
+
+                            <path
+                                d="M294,306 C322,286 382,292 436,296 C474,300 492,326 486,364 C480,398 446,416 394,412 C340,408 292,374 286,340 C282,324 286,312 294,306 Z"
+                                fill="#a5defa"
+                                stroke="#53b3e3"
+                                stroke-width="2.2"
+                            />
+                            <path
+                                d="M324,332 C346,324 388,326 426,334 C446,338 454,354 446,374 C434,388 394,390 354,378 C326,368 314,344 324,332 Z"
+                                fill="#cde8ce"
+                                stroke="#8cc494"
+                                stroke-width="1.6"
+                            />
+                            <rect x="380" y="330" width="26" height="62" rx="5" fill="#e5d5bc" stroke="#c4ad8b" stroke-width="1.4" />
+
+                            <rect x="448" y="460" width="68" height="54" rx="12" fill="#a5defa" stroke="#53b3e3" stroke-width="2" />
+                            <path d="M462 482 Q474 476 486 482 T506 482" fill="none" stroke="#6ec5ef" stroke-width="1.8" stroke-linecap="round" />
+
+                            <path
+                                d="M540,480 L592,482 C598,510 594,540 578,554 C558,564 538,546 536,518 Z"
+                                fill="#bdd2ec"
+                                stroke="#7298c9"
+                                stroke-width="2"
+                            />
+
+                            <ellipse cx="644" cy="476" rx="22" ry="14" fill="#9de5da" stroke="#45b5a6" stroke-width="1.8" />
+
+                            <rect x="686" y="504" width="116" height="60" rx="10" fill="#9ad8fa" stroke="#45a8e0" stroke-width="2.4" />
+                            <line x1="696" y1="520" x2="792" y2="520" stroke="#74c6f2" stroke-width="1.4" stroke-dasharray="6 5" />
+                            <line x1="696" y1="534" x2="792" y2="534" stroke="#74c6f2" stroke-width="1.4" stroke-dasharray="6 5" />
+                            <line x1="696" y1="548" x2="792" y2="548" stroke="#74c6f2" stroke-width="1.4" stroke-dasharray="6 5" />
+
+                            <g fill="none" stroke="#d2cbbd" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="668,558 636,518 618,466 522,466 444,444 316,386 274,294 378,198 348,96" />
+                                <polyline points="668,558 744,502 736,574 668,558" />
+                                <polyline points="636,518 522,466 482,540 444,444" />
+                                <polyline points="618,466 544,404 504,336 412,272 378,198" />
+                                <line x1="444" y1="444" x2="544" y2="404" />
+                                <line x1="412" y1="272" x2="274" y2="294" />
+                            </g>
+                            <g fill="none" stroke="#faf7f0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="668,558 636,518 618,466 522,466 444,444 316,386 274,294 378,198 348,96" />
+                                <polyline points="668,558 744,502 736,574 668,558" />
+                                <polyline points="636,518 522,466 482,540 444,444" />
+                                <polyline points="618,466 544,404 504,336 412,272 378,198" />
+                                <line x1="444" y1="444" x2="544" y2="404" />
+                                <line x1="412" y1="272" x2="274" y2="294" />
+                            </g>
+
+                            <g fill="#7bc184" opacity="0.65">
+                                <circle cx="102" cy="70" r="10" />
+                                <circle cx="152" cy="212" r="9" />
+                                <circle cx="164" cy="340" r="10" />
+                                <circle cx="268" cy="612" r="11" />
+                                <circle cx="670" cy="650" r="9" />
+                                <circle cx="910" cy="542" r="9" />
+                                <circle cx="912" cy="602" r="10" />
+                                <circle cx="628" cy="398" r="10" />
                             </g>
 
                             <text
-                                x="500"
+                                x="976"
                                 y="688"
-                                text-anchor="middle"
+                                text-anchor="end"
                                 fill="#64748b"
-                                font-size="12"
+                                font-size="11"
                                 font-family="ui-sans-serif, system-ui, sans-serif"
-                                letter-spacing="0.02em"
                             >
-                                Placeholder Denah 1000x700 — ganti di public/assets/map/
+                                Preview Denah — letakkan denah final di public/assets/map/denah-janti-park.png
                             </text>
                         </g>
                     @endif
@@ -198,34 +306,41 @@
         <section
             id="spot-detail-panel"
             aria-hidden="true"
-            class="pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-[8.75rem] md:bottom-16 md:left-4 md:max-h-none md:w-[360px] md:rounded-2xl lg:top-[7.5rem]"
+            data-sheet-state="closed"
+            class="sheet-snapping pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden flex-col overflow-hidden rounded-t-3xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-[8.75rem] md:bottom-16 md:left-4 md:max-h-none md:w-[360px] md:rounded-2xl lg:top-[7.5rem]"
         >
-            <div class="flex justify-center pt-2.5 pb-1 md:hidden">
-                <span class="h-1 w-10 rounded-full bg-slate-300"></span>
-            </div>
-
-            <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 pt-3 pb-3.5 md:pt-4">
-                <div class="min-w-0">
-                    <p id="detail-spot-category" class="text-[11px] font-semibold tracking-wide text-emerald-700 uppercase"></p>
-                    <h2 id="detail-spot-name" class="mt-0.5 text-lg font-bold leading-snug text-slate-900"></h2>
-                    <span
-                        id="detail-status-badge"
-                        class="mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
-                    ></span>
+            <div
+                id="sheet-drag-area"
+                class="shrink-0 cursor-grab active:cursor-grabbing md:cursor-default"
+            >
+                <div class="flex flex-col items-center gap-1 pt-2.5 pb-1 md:hidden">
+                    <span class="h-1.5 w-11 rounded-full bg-slate-300"></span>
+                    <span id="sheet-drag-hint" class="text-[10px] font-medium text-slate-400">Geser atau ketuk untuk layar penuh</span>
                 </div>
-                <button
-                    id="btn-close-detail"
-                    type="button"
-                    aria-label="Tutup detail spot"
-                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
-                >
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
+
+                <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 pt-2 pb-3.5 md:pt-4">
+                    <div class="min-w-0">
+                        <p id="detail-spot-category" class="text-[11px] font-semibold tracking-wide text-emerald-700 uppercase"></p>
+                        <h2 id="detail-spot-name" class="mt-0.5 text-lg font-bold leading-snug text-slate-900"></h2>
+                        <span
+                            id="detail-status-badge"
+                            class="mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                        ></span>
+                    </div>
+                    <button
+                        id="btn-close-detail"
+                        type="button"
+                        aria-label="Tutup detail spot"
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+                    >
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
             </div>
 
-            <div class="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+            <div id="detail-panel-body" class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-4">
                 <div id="detail-extra-note" class="hidden"></div>
 
                 <div>

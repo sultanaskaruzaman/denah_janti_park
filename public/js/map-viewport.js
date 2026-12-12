@@ -26,6 +26,7 @@ class MapViewport {
         this.pointers = new Map();
         this.capturedPointers = new Set();
         this.pinchState = null;
+        this.mouseRotateState = null;
         this.dragDistance = 0;
         this.lastDragExceededThreshold = false;
         this.animationFrameId = null;
@@ -351,12 +352,36 @@ class MapViewport {
     }
 
     #bindEvents() {
+        this.viewport.addEventListener('contextmenu', (event) => {
+            event.preventDefault();
+        });
+
         this.viewport.addEventListener('pointerdown', (event) => {
-            if (event.button !== 0 && event.pointerType === 'mouse') {
+            if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) {
                 return;
             }
 
             this.#cancelAnimation();
+
+            if (event.pointerType === 'mouse' && (event.button === 2 || (event.button === 0 && event.shiftKey))) {
+                const cx = this.viewport.clientWidth / 2;
+                const cy = this.viewport.clientHeight / 2;
+                this.mouseRotateState = {
+                    pointerId: event.pointerId,
+                    startX: event.clientX,
+                    startRotation: this.rotation,
+                    anchorWorld: this.#localToWorld(cx, cy),
+                    cx,
+                    cy,
+                };
+                this.dragDistance = 0;
+                this.lastDragExceededThreshold = false;
+                this.#capturePointer(event.pointerId);
+                this.viewport.classList.add('cursor-ew-resize');
+
+                return;
+            }
+
             this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
             if (this.pointers.size === 1) {
@@ -371,6 +396,25 @@ class MapViewport {
         });
 
         this.viewport.addEventListener('pointermove', (event) => {
+            if (this.mouseRotateState && this.mouseRotateState.pointerId === event.pointerId) {
+                const dx = event.clientX - this.mouseRotateState.startX;
+                this.dragDistance = Math.abs(dx);
+                if (this.dragDistance > 3) {
+                    this.lastDragExceededThreshold = true;
+                }
+
+                this.rotation = this.#normalizeDegrees(this.mouseRotateState.startRotation + dx * 0.45);
+                this.#pinWorldPointToLocal(
+                    this.mouseRotateState.anchorWorld.x,
+                    this.mouseRotateState.anchorWorld.y,
+                    this.mouseRotateState.cx,
+                    this.mouseRotateState.cy,
+                );
+                this.#render();
+
+                return;
+            }
+
             if (!this.pointers.has(event.pointerId)) {
                 return;
             }
@@ -394,8 +438,18 @@ class MapViewport {
                 this.ty += dy;
                 this.#render();
             } else if (this.pointers.size === 2 && this.pinchState) {
-                const [p1, p2] = Array.from(this.pointers.values());
+                const p1 = this.pointers.get(this.pinchState.id1);
+                const p2 = this.pointers.get(this.pinchState.id2);
+
+                if (!p1 || !p2) {
+                    this.pinchState = this.#capturePinchState();
+
+                    return;
+                }
+
                 const distance = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+                const deltaDeg = ((angle - this.pinchState.initialAngle) * 180) / Math.PI;
                 const rect = this.viewport.getBoundingClientRect();
                 const midX = (p1.x + p2.x) / 2 - rect.left;
                 const midY = (p1.y + p2.y) / 2 - rect.top;
@@ -404,6 +458,7 @@ class MapViewport {
                     this.zoom = this.#clampZoom(
                         this.pinchState.initialZoom * (distance / this.pinchState.initialDistance),
                     );
+                    this.rotation = this.#normalizeDegrees(this.pinchState.initialRotation + deltaDeg);
                     this.#pinWorldPointToLocal(
                         this.pinchState.anchorWorld.x,
                         this.pinchState.anchorWorld.y,
@@ -416,10 +471,20 @@ class MapViewport {
         });
 
         const releasePointer = (event) => {
+            if (this.mouseRotateState && this.mouseRotateState.pointerId === event.pointerId) {
+                this.mouseRotateState = null;
+                this.capturedPointers.delete(event.pointerId);
+                this.viewport.classList.remove('cursor-ew-resize');
+
+                return;
+            }
+
             this.pointers.delete(event.pointerId);
             this.capturedPointers.delete(event.pointerId);
 
-            if (this.pointers.size < 2) {
+            if (this.pointers.size === 2) {
+                this.pinchState = this.#capturePinchState();
+            } else {
                 this.pinchState = null;
             }
         };
@@ -469,14 +534,18 @@ class MapViewport {
     }
 
     #capturePinchState() {
-        const [p1, p2] = Array.from(this.pointers.values());
+        const [[id1, p1], [id2, p2]] = Array.from(this.pointers.entries());
         const rect = this.viewport.getBoundingClientRect();
         const midX = (p1.x + p2.x) / 2 - rect.left;
         const midY = (p1.y + p2.y) / 2 - rect.top;
 
         return {
+            id1,
+            id2,
             initialDistance: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+            initialAngle: Math.atan2(p2.y - p1.y, p2.x - p1.x),
             initialZoom: this.zoom,
+            initialRotation: this.rotation,
             anchorWorld: this.#localToWorld(midX, midY),
         };
     }

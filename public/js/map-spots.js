@@ -92,6 +92,9 @@ class MapSpotLayer {
         this.activeRoute = null;
         this.activeRouteController = null;
         this.dateFetchController = null;
+        this.sheetState = 'closed';
+        this.sheetCloseTimer = null;
+        this.sheetDragState = null;
 
         this.spotById = new Map();
         this.pinItems = [];
@@ -176,6 +179,20 @@ class MapSpotLayer {
             return null;
         }
 
+        if (this.#isMobileViewport()) {
+            const vh = window.innerHeight;
+            const targetHeight = this.sheetState === 'full' ? vh * 0.92 : vh * 0.46;
+
+            return {
+                left: 0,
+                right: window.innerWidth,
+                top: vh - targetHeight,
+                bottom: vh,
+                width: window.innerWidth,
+                height: targetHeight,
+            };
+        }
+
         return this.detailPanel.getBoundingClientRect();
     }
 
@@ -254,10 +271,28 @@ class MapSpotLayer {
         this.selectedSpotId = null;
         this.#updateActiveHighlights();
 
-        if (this.detailPanel) {
+        if (!this.detailPanel) {
+            return;
+        }
+
+        clearTimeout(this.sheetCloseTimer);
+        this.sheetState = 'closed';
+        this.detailPanel.dataset.sheetState = 'closed';
+        this.detailPanel.setAttribute('aria-hidden', 'true');
+
+        if (this.#isMobileViewport() && !this.detailPanel.classList.contains('hidden')) {
+            this.detailPanel.classList.add('sheet-snapping');
+            this.detailPanel.style.transform = 'translateY(100%)';
+            this.sheetCloseTimer = setTimeout(() => {
+                if (this.sheetState === 'closed' && this.detailPanel) {
+                    this.detailPanel.classList.add('hidden');
+                    this.detailPanel.classList.remove('flex');
+                }
+            }, 260);
+        } else {
             this.detailPanel.classList.add('hidden');
             this.detailPanel.classList.remove('flex');
-            this.detailPanel.setAttribute('aria-hidden', 'true');
+            this.#resetSheetInlineStyles();
         }
     }
 
@@ -321,6 +356,8 @@ class MapSpotLayer {
 
     #cacheUiElements() {
         this.detailPanel = document.getElementById('spot-detail-panel');
+        this.sheetDragArea = document.getElementById('sheet-drag-area');
+        this.sheetDragHint = document.getElementById('sheet-drag-hint');
         this.detailTitle = document.getElementById('detail-spot-name');
         this.detailCategory = document.getElementById('detail-spot-category');
         this.detailStatusBadge = document.getElementById('detail-status-badge');
@@ -365,6 +402,16 @@ class MapSpotLayer {
 
         this.dateFilterInput?.addEventListener('change', (event) => {
             this.changeDate(event.target.value);
+        });
+
+        this.#bindMobileBottomSheet();
+
+        window.addEventListener('resize', () => {
+            if (!this.#isMobileViewport()) {
+                this.#resetSheetInlineStyles();
+            } else if (this.sheetState === 'half' || this.sheetState === 'full') {
+                this.#setMobileSheetState(this.sheetState, false);
+            }
         });
 
         document.addEventListener('keydown', (event) => {
@@ -432,14 +479,14 @@ class MapSpotLayer {
         btn.className = 'map-pin-item group pointer-events-auto absolute top-0 left-0 z-10 focus:outline-none hover:z-30';
 
         const badge = document.createElement('span');
-        badge.className = 'pin-badge relative flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white shadow-md transition-transform duration-150 group-hover:scale-110';
+        badge.className = 'pin-badge relative flex h-[34px] w-[34px] items-center justify-center rounded-full border-2 bg-white p-1 shadow-md transition-transform duration-150 group-hover:scale-110';
         badge.style.borderColor = statusColor;
 
         const img = document.createElement('img');
         img.src = this.resolveAssetUrl(spot.icon_path);
         img.alt = '';
         img.loading = 'lazy';
-        img.className = 'h-4 w-4 object-contain';
+        img.className = 'h-5 w-5 object-contain';
 
         const fallback = this.#createCategoryFallbackIcon(spot.category, statusColor);
         fallback.classList.add('hidden');
@@ -516,7 +563,7 @@ class MapSpotLayer {
             const img = document.createElement('img');
             img.src = this.userPinAssetUrl;
             img.alt = 'Posisi Kamu';
-            img.className = 'relative h-6 w-6 object-contain drop-shadow';
+            img.className = 'relative h-7 w-7 object-contain drop-shadow';
             dotHolder.appendChild(img);
         } else {
             const core = document.createElement('span');
@@ -609,13 +656,174 @@ class MapSpotLayer {
         }
     }
 
+    #isMobileViewport() {
+        return window.innerWidth < 768;
+    }
+
+    #resetSheetInlineStyles() {
+        if (!this.detailPanel) {
+            return;
+        }
+        this.detailPanel.style.height = '';
+        this.detailPanel.style.transform = '';
+    }
+
+    #setMobileSheetState(state, animate = true) {
+        if (!this.detailPanel || !this.#isMobileViewport()) {
+            return;
+        }
+
+        clearTimeout(this.sheetCloseTimer);
+        this.sheetState = state;
+        this.detailPanel.dataset.sheetState = state;
+        this.detailPanel.classList.toggle('sheet-snapping', animate);
+
+        const vh = window.innerHeight;
+        const halfHeight = Math.round(vh * 0.46);
+        const fullHeight = Math.round(vh * 0.92);
+
+        if (state === 'full') {
+            this.detailPanel.style.height = `${fullHeight}px`;
+            this.detailPanel.style.transform = 'translateY(0px)';
+            if (this.sheetDragHint) {
+                this.sheetDragHint.textContent = 'Geser turun atau ketuk untuk perkecil';
+            }
+        } else if (state === 'half') {
+            this.detailPanel.style.height = `${halfHeight}px`;
+            this.detailPanel.style.transform = 'translateY(0px)';
+            if (this.sheetDragHint) {
+                this.sheetDragHint.textContent = 'Geser naik atau ketuk untuk layar penuh';
+            }
+        }
+    }
+
+    #bindMobileBottomSheet() {
+        if (!this.sheetDragArea || !this.detailPanel) {
+            return;
+        }
+
+        this.sheetDragArea.addEventListener('pointerdown', (event) => {
+            if (!this.#isMobileViewport() || this.sheetState === 'closed') {
+                return;
+            }
+            if (event.target.closest('#btn-close-detail')) {
+                return;
+            }
+
+            const vh = window.innerHeight;
+            this.sheetDragState = {
+                pointerId: event.pointerId,
+                startY: event.clientY,
+                startTime: performance.now(),
+                startHeight: this.detailPanel.getBoundingClientRect().height,
+                startState: this.sheetState,
+                halfHeight: Math.round(vh * 0.46),
+                fullHeight: Math.round(vh * 0.92),
+                moved: false,
+            };
+
+            this.detailPanel.classList.remove('sheet-snapping');
+            try {
+                this.sheetDragArea.setPointerCapture(event.pointerId);
+            } catch {
+                // Ignore if pointer cannot be captured.
+            }
+        });
+
+        this.sheetDragArea.addEventListener('pointermove', (event) => {
+            if (!this.sheetDragState || this.sheetDragState.pointerId !== event.pointerId) {
+                return;
+            }
+
+            const dy = event.clientY - this.sheetDragState.startY;
+            if (Math.abs(dy) > 4) {
+                this.sheetDragState.moved = true;
+            }
+
+            const proposedHeight = this.sheetDragState.startHeight - dy;
+            const { halfHeight, fullHeight } = this.sheetDragState;
+
+            if (proposedHeight >= halfHeight) {
+                this.detailPanel.style.height = `${Math.min(fullHeight, proposedHeight)}px`;
+                this.detailPanel.style.transform = 'translateY(0px)';
+            } else {
+                this.detailPanel.style.height = `${halfHeight}px`;
+                this.detailPanel.style.transform = `translateY(${Math.max(0, halfHeight - proposedHeight)}px)`;
+            }
+        });
+
+        const finishSheetDrag = (event) => {
+            if (!this.sheetDragState || this.sheetDragState.pointerId !== event.pointerId) {
+                return;
+            }
+
+            const drag = this.sheetDragState;
+            this.sheetDragState = null;
+
+            const dy = event.clientY - drag.startY;
+            const elapsed = Math.max(1, performance.now() - drag.startTime);
+            const velocity = dy / elapsed;
+
+            if (!drag.moved) {
+                const toggled = drag.startState === 'full' ? 'half' : 'full';
+                this.#setMobileSheetState(toggled, true);
+
+                return;
+            }
+
+            const visibleHeight = Math.max(0, drag.startHeight - dy);
+
+            if (velocity < -0.45) {
+                this.#setMobileSheetState('full', true);
+            } else if (velocity > 0.65) {
+                if (drag.startState === 'full' && velocity < 1.15 && dy < window.innerHeight * 0.45) {
+                    this.#setMobileSheetState('half', true);
+                } else {
+                    this.closePanel();
+                }
+            } else if (visibleHeight >= (drag.halfHeight + drag.fullHeight) / 2) {
+                this.#setMobileSheetState('full', true);
+            } else if (visibleHeight >= drag.halfHeight * 0.55) {
+                this.#setMobileSheetState('half', true);
+            } else {
+                this.closePanel();
+            }
+        };
+
+        this.sheetDragArea.addEventListener('pointerup', finishSheetDrag);
+        this.sheetDragArea.addEventListener('pointercancel', finishSheetDrag);
+    }
+
     #openDetailPanel() {
         if (!this.detailPanel) {
             return;
         }
+
+        clearTimeout(this.sheetCloseTimer);
+        const wasClosed = this.detailPanel.classList.contains('hidden');
+
         this.detailPanel.classList.remove('hidden');
         this.detailPanel.classList.add('flex');
         this.detailPanel.setAttribute('aria-hidden', 'false');
+
+        if (this.#isMobileViewport()) {
+            const halfHeight = Math.round(window.innerHeight * 0.46);
+            this.sheetState = 'half';
+            this.detailPanel.dataset.sheetState = 'half';
+
+            if (wasClosed) {
+                this.detailPanel.classList.remove('sheet-snapping');
+                this.detailPanel.style.height = `${halfHeight}px`;
+                this.detailPanel.style.transform = 'translateY(100%)';
+                this.detailPanel.getBoundingClientRect();
+            }
+
+            this.#setMobileSheetState('half', true);
+        } else {
+            this.sheetState = 'desktop';
+            this.detailPanel.dataset.sheetState = 'desktop';
+            this.#resetSheetInlineStyles();
+        }
     }
 
     #populateDetailPanel(spot) {
