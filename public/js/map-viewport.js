@@ -1,0 +1,528 @@
+class MapViewport {
+    constructor({
+        viewport,
+        stage,
+        canvasWidth = 1000,
+        canvasHeight = 700,
+        minZoom = 0.6,
+        maxZoom = 4.0,
+        zoomStep = 0.25,
+    }) {
+        this.viewport = viewport;
+        this.stage = stage;
+        this.canvasWidth = canvasWidth;
+        this.canvasHeight = canvasHeight;
+        this.minZoom = minZoom;
+        this.maxZoom = maxZoom;
+        this.zoomStep = zoomStep;
+
+        this.zoom = 1;
+        this.rotation = 0;
+        this.tx = 0;
+        this.ty = 0;
+        this.baseScale = 1;
+
+        this.listeners = new Set();
+        this.pointers = new Map();
+        this.pinchState = null;
+        this.dragDistance = 0;
+        this.lastDragExceededThreshold = false;
+        this.animationFrameId = null;
+
+        this.#updateBaseScale();
+        this.#centerAt(this.canvasWidth / 2, this.canvasHeight / 2);
+        this.#bindEvents();
+        this.#render();
+    }
+
+    get effectiveScale() {
+        return this.baseScale * this.zoom;
+    }
+
+    getState() {
+        return {
+            zoom: this.zoom,
+            effectiveScale: this.effectiveScale,
+            rotation: this.rotation,
+            tx: this.tx,
+            ty: this.ty,
+            canvasWidth: this.canvasWidth,
+            canvasHeight: this.canvasHeight,
+        };
+    }
+
+    wasRecentlyDragged() {
+        return this.lastDragExceededThreshold;
+    }
+
+    onTransformChange(callback) {
+        this.listeners.add(callback);
+        callback(this.getState());
+
+        return () => this.listeners.delete(callback);
+    }
+
+    // Maps logical 1000x700 world coordinates to pixel coordinates inside the viewport.
+    worldToScreen(x, y) {
+        const rad = (this.rotation * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const scale = this.effectiveScale;
+
+        return {
+            x: this.tx + scale * (x * cos - y * sin),
+            y: this.ty + scale * (x * sin + y * cos),
+        };
+    }
+
+    // Inverse transform from browser clientX/clientY back to logical 1000x700 world coordinates.
+    screenToWorld(clientX, clientY) {
+        const rect = this.viewport.getBoundingClientRect();
+
+        return this.#localToWorld(clientX - rect.left, clientY - rect.top);
+    }
+
+    setZoom(nextZoom, focalLocal = null) {
+        this.#cancelAnimation();
+
+        const clamped = this.#clampZoom(nextZoom);
+        const fx = focalLocal ? focalLocal.x : this.viewport.clientWidth / 2;
+        const fy = focalLocal ? focalLocal.y : this.viewport.clientHeight / 2;
+        const anchorWorld = this.#localToWorld(fx, fy);
+
+        this.zoom = clamped;
+        this.#pinWorldPointToLocal(anchorWorld.x, anchorWorld.y, fx, fy);
+        this.#render();
+    }
+
+    zoomIn() {
+        this.#animateTo({
+            zoom: this.#clampZoom(this.zoom + this.zoomStep),
+            rotation: this.rotation,
+        });
+    }
+
+    zoomOut() {
+        this.#animateTo({
+            zoom: this.#clampZoom(this.zoom - this.zoomStep),
+            rotation: this.rotation,
+        });
+    }
+
+    setRotation(degrees, animate = false) {
+        const normalized = this.#normalizeDegrees(degrees);
+
+        if (animate) {
+            this.#animateTo({ zoom: this.zoom, rotation: normalized });
+
+            return;
+        }
+
+        this.#cancelAnimation();
+        const cx = this.viewport.clientWidth / 2;
+        const cy = this.viewport.clientHeight / 2;
+        const centerWorld = this.#localToWorld(cx, cy);
+
+        this.rotation = normalized;
+        this.#pinWorldPointToLocal(centerWorld.x, centerWorld.y, cx, cy);
+        this.#render();
+    }
+
+    rotateBy(deltaDegrees) {
+        this.setRotation(this.rotation + deltaDegrees, true);
+    }
+
+    resetView() {
+        this.#updateBaseScale();
+        this.#animateTo({
+            zoom: 1,
+            rotation: 0,
+            worldCenter: { x: this.canvasWidth / 2, y: this.canvasHeight / 2 },
+        });
+    }
+
+    focusOn(worldX, worldY, targetZoom = null) {
+        this.#animateTo({
+            zoom: targetZoom !== null ? this.#clampZoom(targetZoom) : this.zoom,
+            rotation: this.rotation,
+            worldCenter: { x: worldX, y: worldY },
+        });
+    }
+
+    #localToWorld(sx, sy) {
+        const rad = (this.rotation * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const dx = sx - this.tx;
+        const dy = sy - this.ty;
+        const scale = this.effectiveScale;
+
+        return {
+            x: (dx * cos + dy * sin) / scale,
+            y: (-dx * sin + dy * cos) / scale,
+        };
+    }
+
+    #pinWorldPointToLocal(wx, wy, sx, sy) {
+        const rad = (this.rotation * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const scale = this.effectiveScale;
+
+        this.tx = sx - scale * (wx * cos - wy * sin);
+        this.ty = sy - scale * (wx * sin + wy * cos);
+    }
+
+    #centerAt(wx, wy) {
+        this.#pinWorldPointToLocal(
+            wx,
+            wy,
+            this.viewport.clientWidth / 2,
+            this.viewport.clientHeight / 2,
+        );
+    }
+
+    #updateBaseScale() {
+        const padding = this.viewport.clientWidth < 640 ? 28 : 64;
+        const availableWidth = Math.max(200, this.viewport.clientWidth - padding);
+        const availableHeight = Math.max(200, this.viewport.clientHeight - padding);
+
+        this.baseScale = Math.min(
+            availableWidth / this.canvasWidth,
+            availableHeight / this.canvasHeight,
+        );
+    }
+
+    #clampZoom(value) {
+        return Math.min(this.maxZoom, Math.max(this.minZoom, Number(value)));
+    }
+
+    #normalizeDegrees(degrees) {
+        const normalized = ((Number(degrees) % 360) + 360) % 360;
+
+        return normalized === 360 ? 0 : normalized;
+    }
+
+    #animateTo({ zoom, rotation, worldCenter = null, duration = 200 }) {
+        this.#cancelAnimation();
+
+        const cx = this.viewport.clientWidth / 2;
+        const cy = this.viewport.clientHeight / 2;
+        const startWorldCenter = this.#localToWorld(cx, cy);
+        const endWorldCenter = worldCenter ?? startWorldCenter;
+
+        const startZoom = this.zoom;
+        const startRotation = this.rotation;
+        // Choose shortest angular arc so resetting 315° -> 0° rotates +45° rather than -315°.
+        const rotationDelta = ((rotation - startRotation + 540) % 360) - 180;
+        const startTime = performance.now();
+
+        const step = (now) => {
+            const elapsed = now - startTime;
+            const t = Math.min(1, elapsed / duration);
+            const eased = 1 - Math.pow(1 - t, 3);
+
+            this.zoom = startZoom + (zoom - startZoom) * eased;
+            this.rotation = this.#normalizeDegrees(startRotation + rotationDelta * eased);
+
+            const wx = startWorldCenter.x + (endWorldCenter.x - startWorldCenter.x) * eased;
+            const wy = startWorldCenter.y + (endWorldCenter.y - startWorldCenter.y) * eased;
+            this.#pinWorldPointToLocal(wx, wy, cx, cy);
+            this.#render();
+
+            if (t < 1) {
+                this.animationFrameId = requestAnimationFrame(step);
+            } else {
+                this.zoom = zoom;
+                this.rotation = this.#normalizeDegrees(rotation);
+                this.#pinWorldPointToLocal(endWorldCenter.x, endWorldCenter.y, cx, cy);
+                this.animationFrameId = null;
+                this.#render();
+            }
+        };
+
+        this.animationFrameId = requestAnimationFrame(step);
+    }
+
+    #cancelAnimation() {
+        if (this.animationFrameId !== null) {
+            cancelAnimationFrame(this.animationFrameId);
+            this.animationFrameId = null;
+        }
+    }
+
+    #bindEvents() {
+        this.viewport.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0 && event.pointerType === 'mouse') {
+                return;
+            }
+
+            this.#cancelAnimation();
+            this.viewport.setPointerCapture(event.pointerId);
+            this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+            if (this.pointers.size === 1) {
+                this.dragDistance = 0;
+                this.lastDragExceededThreshold = false;
+                this.pinchState = null;
+            } else if (this.pointers.size === 2) {
+                this.pinchState = this.#capturePinchState();
+                this.lastDragExceededThreshold = true;
+            }
+        });
+
+        this.viewport.addEventListener('pointermove', (event) => {
+            if (!this.pointers.has(event.pointerId)) {
+                return;
+            }
+
+            const previous = this.pointers.get(event.pointerId);
+            const current = { x: event.clientX, y: event.clientY };
+            this.pointers.set(event.pointerId, current);
+
+            if (this.pointers.size === 1) {
+                const dx = current.x - previous.x;
+                const dy = current.y - previous.y;
+                this.dragDistance += Math.hypot(dx, dy);
+
+                if (this.dragDistance > 5) {
+                    this.lastDragExceededThreshold = true;
+                }
+
+                this.tx += dx;
+                this.ty += dy;
+                this.#render();
+            } else if (this.pointers.size === 2 && this.pinchState) {
+                const [p1, p2] = Array.from(this.pointers.values());
+                const distance = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                const rect = this.viewport.getBoundingClientRect();
+                const midX = (p1.x + p2.x) / 2 - rect.left;
+                const midY = (p1.y + p2.y) / 2 - rect.top;
+
+                if (this.pinchState.initialDistance > 0) {
+                    this.zoom = this.#clampZoom(
+                        this.pinchState.initialZoom * (distance / this.pinchState.initialDistance),
+                    );
+                    this.#pinWorldPointToLocal(
+                        this.pinchState.anchorWorld.x,
+                        this.pinchState.anchorWorld.y,
+                        midX,
+                        midY,
+                    );
+                    this.#render();
+                }
+            }
+        });
+
+        const releasePointer = (event) => {
+            this.pointers.delete(event.pointerId);
+
+            if (this.pointers.size < 2) {
+                this.pinchState = null;
+            }
+        };
+
+        this.viewport.addEventListener('pointerup', releasePointer);
+        this.viewport.addEventListener('pointercancel', releasePointer);
+
+        this.viewport.addEventListener(
+            'wheel',
+            (event) => {
+                event.preventDefault();
+                const rect = this.viewport.getBoundingClientRect();
+                const factor = Math.exp(-event.deltaY * 0.0016);
+
+                this.setZoom(this.zoom * factor, {
+                    x: event.clientX - rect.left,
+                    y: event.clientY - rect.top,
+                });
+            },
+            { passive: false },
+        );
+
+        const resizeObserver = new ResizeObserver(() => {
+            const cx = this.viewport.clientWidth / 2;
+            const cy = this.viewport.clientHeight / 2;
+            const centerWorld = this.#localToWorld(cx, cy);
+
+            this.#updateBaseScale();
+            this.#pinWorldPointToLocal(centerWorld.x, centerWorld.y, cx, cy);
+            this.#render();
+        });
+
+        resizeObserver.observe(this.viewport);
+    }
+
+    #capturePinchState() {
+        const [p1, p2] = Array.from(this.pointers.values());
+        const rect = this.viewport.getBoundingClientRect();
+        const midX = (p1.x + p2.x) / 2 - rect.left;
+        const midY = (p1.y + p2.y) / 2 - rect.top;
+
+        return {
+            initialDistance: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+            initialZoom: this.zoom,
+            anchorWorld: this.#localToWorld(midX, midY),
+        };
+    }
+
+    #render() {
+        const scale = this.effectiveScale;
+        this.stage.style.transform = `translate(${this.tx}px, ${this.ty}px) rotate(${this.rotation}deg) scale(${scale})`;
+
+        const state = this.getState();
+        this.listeners.forEach((listener) => listener(state));
+        this.viewport.dispatchEvent(new CustomEvent('map:transform', { detail: state }));
+    }
+}
+
+async function copyTextToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+
+        return;
+    }
+
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    textarea.remove();
+}
+
+window.MapViewport = MapViewport;
+
+document.addEventListener('DOMContentLoaded', () => {
+    const viewportEl = document.getElementById('map-viewport');
+    const stageEl = document.getElementById('map-stage');
+
+    if (!viewportEl || !stageEl) {
+        return;
+    }
+
+    const canvasWidth = Number(viewportEl.dataset.canvasWidth || 1000);
+    const canvasHeight = Number(viewportEl.dataset.canvasHeight || 700);
+
+    const mapViewport = new MapViewport({
+        viewport: viewportEl,
+        stage: stageEl,
+        canvasWidth,
+        canvasHeight,
+        minZoom: 0.6,
+        maxZoom: 4.0,
+    });
+
+    window.jantiMapViewport = mapViewport;
+
+    const zoomLevelEl = document.getElementById('zoom-level');
+    const rotationSlider = document.getElementById('rotation-slider');
+    const rotationValueEl = document.getElementById('rotation-value');
+    const compassNeedle = document.getElementById('compass-needle');
+    const compassDegreeEl = document.getElementById('compass-degree');
+
+    mapViewport.onTransformChange(({ zoom, rotation }) => {
+        const roundedZoom = Math.round(zoom * 100);
+        const roundedDeg = Math.round(rotation) % 360;
+
+        if (zoomLevelEl) {
+            zoomLevelEl.textContent = `${roundedZoom}%`;
+        }
+        if (rotationSlider && document.activeElement !== rotationSlider) {
+            rotationSlider.value = String(roundedDeg);
+        }
+        if (rotationValueEl) {
+            rotationValueEl.textContent = `${roundedDeg}°`;
+        }
+        if (compassNeedle) {
+            compassNeedle.style.transform = `rotate(${rotation}deg)`;
+        }
+        if (compassDegreeEl) {
+            compassDegreeEl.textContent = `${roundedDeg}°`;
+        }
+    });
+
+    document.getElementById('btn-zoom-in')?.addEventListener('click', () => mapViewport.zoomIn());
+    document.getElementById('btn-zoom-out')?.addEventListener('click', () => mapViewport.zoomOut());
+    document.getElementById('btn-reset-view')?.addEventListener('click', () => mapViewport.resetView());
+    document.getElementById('btn-compass')?.addEventListener('click', () => mapViewport.resetView());
+    document.getElementById('btn-rotate-left')?.addEventListener('click', () => mapViewport.rotateBy(-45));
+    document.getElementById('btn-rotate-right')?.addEventListener('click', () => mapViewport.rotateBy(45));
+
+    rotationSlider?.addEventListener('input', (event) => {
+        mapViewport.setRotation(Number(event.target.value), false);
+    });
+
+    const coordToggleBtn = document.getElementById('btn-coord-mode');
+    const coordReadout = document.getElementById('coord-readout');
+    const coordXyEl = document.getElementById('coord-xy');
+    const coordToast = document.getElementById('coord-copied-toast');
+
+    let coordModeEnabled = false;
+    let toastTimer = null;
+
+    const setCoordMode = (enabled) => {
+        coordModeEnabled = enabled;
+        coordToggleBtn?.setAttribute('aria-pressed', String(enabled));
+        coordToggleBtn?.classList.toggle('bg-emerald-600', enabled);
+        coordToggleBtn?.classList.toggle('text-white', enabled);
+        coordToggleBtn?.classList.toggle('border-emerald-700', enabled);
+        coordToggleBtn?.classList.toggle('bg-white/90', !enabled);
+        coordToggleBtn?.classList.toggle('text-slate-700', !enabled);
+
+        viewportEl.classList.toggle('cursor-crosshair', enabled);
+        viewportEl.classList.toggle('cursor-grab', !enabled);
+        viewportEl.classList.toggle('active:cursor-grabbing', !enabled);
+        coordReadout?.classList.toggle('hidden', !enabled);
+        coordReadout?.classList.toggle('flex', enabled);
+    };
+
+    coordToggleBtn?.addEventListener('click', () => setCoordMode(!coordModeEnabled));
+
+    const formatWorldCoord = (clientX, clientY) => {
+        const world = mapViewport.screenToWorld(clientX, clientY);
+        const x = Math.round(world.x);
+        const y = Math.round(world.y);
+        const inside = x >= 0 && x <= canvasWidth && y >= 0 && y <= canvasHeight;
+
+        return { x, y, inside };
+    };
+
+    viewportEl.addEventListener('pointermove', (event) => {
+        if (!coordModeEnabled || !coordXyEl) {
+            return;
+        }
+
+        const { x, y, inside } = formatWorldCoord(event.clientX, event.clientY);
+        coordXyEl.textContent = `${x}, ${y}`;
+        coordXyEl.classList.toggle('text-amber-600', !inside);
+        coordXyEl.classList.toggle('text-emerald-700', inside);
+    });
+
+    viewportEl.addEventListener('click', async (event) => {
+        if (!coordModeEnabled || mapViewport.wasRecentlyDragged()) {
+            return;
+        }
+
+        const { x, y } = formatWorldCoord(event.clientX, event.clientY);
+        const formatted = `${x}, ${y}`;
+
+        if (coordXyEl) {
+            coordXyEl.textContent = formatted;
+        }
+
+        try {
+            await copyTextToClipboard(formatted);
+            if (coordToast) {
+                coordToast.textContent = `Tersalin: ${formatted}`;
+                coordToast.classList.remove('hidden');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => coordToast.classList.add('hidden'), 1800);
+            }
+        } catch {
+            // Clipboard permission denied; coordinate remains visible in the readout.
+        }
+    });
+});
