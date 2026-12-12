@@ -4,18 +4,91 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Domain\Map\Coordinate;
+use App\Domain\Map\ShortestPathFinder;
+use App\Domain\Map\SpotFactory;
+use App\Models\QrCheckpoint;
+use App\Models\Spot;
+use DateTimeImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class MapController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $date = $this->resolveTargetDate($request->query('date'));
+
+        $spotsPayload = Spot::with(['photos', 'reservations'])
+            ->get()
+            ->map(static fn (Spot $spot): array => SpotFactory::fromModel($spot, $date)->toMapPayload())
+            ->values()
+            ->all();
+
+        $checkpoint = QrCheckpoint::query()->where('code', 'JP-LOKET-01')->first()
+            ?? QrCheckpoint::query()->first();
+
+        $defaultOrigin = $checkpoint
+            ? [
+                'x' => $checkpoint->pos_x,
+                'y' => $checkpoint->pos_y,
+                'label' => $checkpoint->location_name,
+            ]
+            : [
+                'x' => 500,
+                'y' => 620,
+                'label' => 'Loket Tiket Masuk',
+            ];
+
         return view('map.index', [
             'mapAssetUrl' => $this->resolvePublicAsset('assets/map/denah-janti-park'),
             'logoAssetUrl' => $this->resolvePublicAsset('assets/logo/logo-janti-park'),
-            'canvasWidth' => 1000,
-            'canvasHeight' => 700,
+            'userPinAssetUrl' => $this->resolvePublicAsset('assets/icons/user-pin'),
+            'canvasWidth' => Coordinate::MAX_X,
+            'canvasHeight' => Coordinate::MAX_Y,
+            'activeDate' => $date,
+            'spotsPayload' => $spotsPayload,
+            'defaultOrigin' => $defaultOrigin,
         ]);
+    }
+
+    public function route(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'from_x' => ['required', 'integer', 'min:0', 'max:'.Coordinate::MAX_X],
+            'from_y' => ['required', 'integer', 'min:0', 'max:'.Coordinate::MAX_Y],
+            'to_spot_id' => ['required', 'integer', 'exists:spots,id'],
+        ]);
+
+        $destinationSpot = Spot::query()->findOrFail((int) $validated['to_spot_id']);
+        $origin = new Coordinate((int) $validated['from_x'], (int) $validated['from_y']);
+        $destination = new Coordinate($destinationSpot->pos_x, $destinationSpot->pos_y);
+
+        $routeResult = ShortestPathFinder::fromDatabase()->find($origin, $destination);
+
+        return response()->json([
+            ...$routeResult->toArray(),
+            'destination_spot' => [
+                'id' => $destinationSpot->id,
+                'name' => $destinationSpot->name,
+                'slug' => $destinationSpot->slug,
+                'category' => $destinationSpot->category,
+            ],
+        ]);
+    }
+
+    private function resolveTargetDate(mixed $rawDate): string
+    {
+        if (is_string($rawDate)) {
+            $parsed = DateTimeImmutable::createFromFormat('Y-m-d', $rawDate);
+
+            if ($parsed !== false && $parsed->format('Y-m-d') === $rawDate) {
+                return $rawDate;
+            }
+        }
+
+        return now()->toDateString();
     }
 
     private function resolvePublicAsset(string $baseRelativePath): ?string

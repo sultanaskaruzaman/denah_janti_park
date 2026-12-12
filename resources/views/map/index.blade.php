@@ -40,6 +40,34 @@
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
             cursor: pointer;
         }
+
+        @keyframes origin-pulse {
+            0% {
+                transform: scale(0.75);
+                opacity: 0.8;
+            }
+            100% {
+                transform: scale(2.1);
+                opacity: 0;
+            }
+        }
+
+        .user-origin-pulse {
+            animation: origin-pulse 2s cubic-bezier(0.2, 0.7, 0.4, 1) infinite;
+        }
+
+        @keyframes route-flow {
+            from {
+                stroke-dashoffset: 40;
+            }
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .map-route-animated {
+            animation: route-flow 1.2s linear infinite;
+        }
     </style>
 </head>
 <body class="h-screen w-screen overflow-hidden select-none antialiased text-slate-800 bg-[#e9f2ec]">
@@ -119,6 +147,109 @@
             </div>
 
             <div id="map-pins-overlay" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+        </div>
+
+        <div
+            id="route-banner"
+            class="pointer-events-auto fixed top-20 left-1/2 z-30 hidden w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-white/95 px-4 py-2.5 shadow-xl backdrop-blur-md md:top-4"
+        >
+            <div class="flex min-w-0 items-center gap-2.5">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 12h14" />
+                    </svg>
+                </span>
+                <div class="min-w-0">
+                    <p id="route-banner-title" class="truncate text-xs font-bold text-slate-900">Rute Terpendek</p>
+                    <p id="route-banner-meta" class="truncate text-[11px] font-medium text-blue-700"></p>
+                </div>
+            </div>
+            <button
+                id="btn-close-route"
+                type="button"
+                class="shrink-0 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-700"
+            >
+                Tutup Rute
+            </button>
+        </div>
+
+        <section
+            id="spot-detail-panel"
+            aria-hidden="true"
+            class="pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-20 md:bottom-16 md:left-4 md:max-h-none md:w-[360px] md:rounded-2xl"
+        >
+            <div class="flex justify-center pt-2.5 pb-1 md:hidden">
+                <span class="h-1 w-10 rounded-full bg-slate-300"></span>
+            </div>
+
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 pt-3 pb-3.5 md:pt-4">
+                <div class="min-w-0">
+                    <p id="detail-spot-category" class="text-[11px] font-semibold tracking-wide text-emerald-700 uppercase"></p>
+                    <h2 id="detail-spot-name" class="mt-0.5 text-lg font-bold leading-snug text-slate-900"></h2>
+                    <span
+                        id="detail-status-badge"
+                        class="mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                    ></span>
+                </div>
+                <button
+                    id="btn-close-detail"
+                    type="button"
+                    aria-label="Tutup detail spot"
+                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+                <div id="detail-extra-note" class="hidden"></div>
+
+                <div>
+                    <h3 class="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">Galeri Foto</h3>
+                    <div
+                        id="detail-photo-gallery"
+                        class="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1.5"
+                    ></div>
+                </div>
+
+                <div>
+                    <h3 class="mb-1.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">Tentang Lokasi</h3>
+                    <p id="detail-spot-description" class="text-sm leading-relaxed text-slate-600"></p>
+                    <p id="detail-spot-coord" class="mt-2 font-mono text-[11px] text-slate-400"></p>
+                </div>
+
+                <p id="detail-route-error" class="hidden rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700"></p>
+            </div>
+
+            <div class="border-t border-slate-100 bg-white/95 px-5 py-3.5">
+                <button
+                    id="btn-route-to-spot"
+                    type="button"
+                    class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                    Rute Terpendek
+                </button>
+            </div>
+        </section>
+
+        <div
+            id="photo-lightbox"
+            class="fixed inset-0 z-50 hidden flex-col items-center justify-center gap-3 bg-slate-950/80 p-4 backdrop-blur-sm"
+        >
+            <button
+                id="btn-close-lightbox"
+                type="button"
+                aria-label="Tutup pratinjau foto"
+                class="fixed top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+            >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+            <div id="photo-lightbox-content" class="flex items-center justify-center"></div>
+            <p id="photo-lightbox-caption" class="max-w-lg text-center text-sm font-medium text-white/90"></p>
         </div>
 
         <header class="pointer-events-auto fixed top-4 left-4 z-20 flex items-center gap-3 rounded-2xl border border-emerald-950/10 bg-white/90 px-4 py-2.5 shadow-lg backdrop-blur-md">
@@ -278,6 +409,18 @@
         </div>
     </main>
 
+    @php
+        $mapBootstrap = [
+            'spots' => $spotsPayload,
+            'defaultOrigin' => $defaultOrigin,
+            'userPinAssetUrl' => $userPinAssetUrl,
+            'routeEndpoint' => route('map.route'),
+            'assetBaseUrl' => rtrim(asset(''), '/'),
+            'activeDate' => $activeDate,
+        ];
+    @endphp
+    <script id="map-bootstrap-data" type="application/json">@json($mapBootstrap)</script>
     <script defer src="{{ asset('js/map-viewport.js') }}"></script>
+    <script defer src="{{ asset('js/map-spots.js') }}"></script>
 </body>
 </html>

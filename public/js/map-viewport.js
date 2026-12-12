@@ -24,6 +24,7 @@ class MapViewport {
 
         this.listeners = new Set();
         this.pointers = new Map();
+        this.capturedPointers = new Set();
         this.pinchState = null;
         this.dragDistance = 0;
         this.lastDragExceededThreshold = false;
@@ -258,7 +259,6 @@ class MapViewport {
             }
 
             this.#cancelAnimation();
-            this.viewport.setPointerCapture(event.pointerId);
             this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
             if (this.pointers.size === 1) {
@@ -266,6 +266,7 @@ class MapViewport {
                 this.lastDragExceededThreshold = false;
                 this.pinchState = null;
             } else if (this.pointers.size === 2) {
+                this.#capturePointer(event.pointerId);
                 this.pinchState = this.#capturePinchState();
                 this.lastDragExceededThreshold = true;
             }
@@ -285,8 +286,10 @@ class MapViewport {
                 const dy = current.y - previous.y;
                 this.dragDistance += Math.hypot(dx, dy);
 
-                if (this.dragDistance > 5) {
+                // Defer pointer capture until drag threshold so clicks on child pins/polygons still fire.
+                if (this.dragDistance > 4) {
                     this.lastDragExceededThreshold = true;
+                    this.#capturePointer(event.pointerId);
                 }
 
                 this.tx += dx;
@@ -316,6 +319,7 @@ class MapViewport {
 
         const releasePointer = (event) => {
             this.pointers.delete(event.pointerId);
+            this.capturedPointers.delete(event.pointerId);
 
             if (this.pointers.size < 2) {
                 this.pinchState = null;
@@ -351,6 +355,19 @@ class MapViewport {
         });
 
         resizeObserver.observe(this.viewport);
+    }
+
+    #capturePointer(pointerId) {
+        if (this.capturedPointers.has(pointerId)) {
+            return;
+        }
+
+        try {
+            this.viewport.setPointerCapture(pointerId);
+            this.capturedPointers.add(pointerId);
+        } catch {
+            // Ignore when pointer is no longer active.
+        }
     }
 
     #capturePinchState() {
@@ -465,6 +482,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const setCoordMode = (enabled) => {
         coordModeEnabled = enabled;
+        viewportEl.dataset.coordMode = enabled ? 'on' : 'off';
         coordToggleBtn?.setAttribute('aria-pressed', String(enabled));
         coordToggleBtn?.classList.toggle('bg-emerald-600', enabled);
         coordToggleBtn?.classList.toggle('text-white', enabled);
