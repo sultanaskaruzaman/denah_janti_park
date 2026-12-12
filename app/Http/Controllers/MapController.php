@@ -7,6 +7,8 @@ namespace App\Http\Controllers;
 use App\Domain\Map\Coordinate;
 use App\Domain\Map\ShortestPathFinder;
 use App\Domain\Map\SpotFactory;
+use App\Domain\Map\Spots\AbstractSpot;
+use App\Domain\Map\SpotSearchService;
 use App\Models\QrCheckpoint;
 use App\Models\Spot;
 use DateTimeImmutable;
@@ -75,6 +77,35 @@ class MapController extends Controller
                 'slug' => $destinationSpot->slug,
                 'category' => $destinationSpot->category,
             ],
+        ]);
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('q', ''));
+        $date = $this->resolveTargetDate($request->query('date'));
+
+        $domainSpots = Spot::with(['photos', 'reservations'])
+            ->get()
+            ->map(static fn (Spot $spot): AbstractSpot => SpotFactory::fromModel($spot, $date))
+            ->values()
+            ->all();
+
+        $matchedSpots = $query !== ''
+            ? (new SpotSearchService)->search($domainSpots, $query)
+            : $domainSpots;
+
+        return response()->json([
+            'query' => $query,
+            'count' => count($matchedSpots),
+            'matched_ids' => array_map(
+                static fn (AbstractSpot $spot): int => $spot->getId(),
+                $matchedSpots,
+            ),
+            'results' => array_map(
+                static fn (AbstractSpot $spot): array => $spot->toMapPayload(),
+                $matchedSpots,
+            ),
         ]);
     }
 

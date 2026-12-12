@@ -81,6 +81,7 @@ class MapSpotLayer {
         this.assetBaseUrl = assetBaseUrl.replace(/\/$/, '');
 
         this.selectedSpotId = null;
+        this.highlightedSpotIds = null;
         this.visibleSpotIds = null;
         this.activeRoute = null;
         this.activeRouteController = null;
@@ -141,6 +142,18 @@ class MapSpotLayer {
         }
     }
 
+    applySearchHighlight(matchedIds) {
+        this.highlightedSpotIds = new Set(
+            Array.isArray(matchedIds) ? matchedIds.map((id) => Number(id)) : [],
+        );
+        this.#updateActiveHighlights();
+    }
+
+    clearSearchHighlight() {
+        this.highlightedSpotIds = null;
+        this.#updateActiveHighlights();
+    }
+
     selectSpot(spotId, { focus = false } = {}) {
         const spot = this.spotById.get(spotId);
 
@@ -154,7 +167,7 @@ class MapSpotLayer {
         this.#openDetailPanel();
 
         if (focus) {
-            this.viewport.focusOn(spot.coordinate.x, spot.coordinate.y, Math.max(this.viewport.getState().zoom, 1.5));
+            this.viewport.focusOn(spot.coordinate.x, spot.coordinate.y);
         }
     }
 
@@ -321,16 +334,13 @@ class MapSpotLayer {
 
         polygon.addEventListener('pointerenter', () => {
             if (this.selectedSpotId !== spot.id) {
-                polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.38)');
+                polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.4)');
                 polygon.setAttribute('stroke-width', '3.2');
             }
         });
 
         polygon.addEventListener('pointerleave', () => {
-            if (this.selectedSpotId !== spot.id) {
-                polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.24)');
-                polygon.setAttribute('stroke-width', '2.5');
-            }
+            this.#applyPolygonVisualState(spot.id, polygon);
         });
 
         polygon.addEventListener('click', (event) => {
@@ -497,30 +507,69 @@ class MapSpotLayer {
         }
     }
 
+    #applyPolygonVisualState(spotId, polygon) {
+        const isSelected = spotId === this.selectedSpotId;
+        const searchActive = this.highlightedSpotIds !== null;
+        const isMatched = searchActive && this.highlightedSpotIds.has(spotId);
+
+        if (isSelected) {
+            polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.46)');
+            polygon.setAttribute('stroke', '#b45309');
+            polygon.setAttribute('stroke-width', '3.5');
+            polygon.style.opacity = '1';
+        } else if (isMatched) {
+            polygon.setAttribute('fill', 'rgba(245, 158, 11, 0.42)');
+            polygon.setAttribute('stroke', '#b45309');
+            polygon.setAttribute('stroke-width', '3.5');
+            polygon.style.opacity = '1';
+        } else if (searchActive) {
+            polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.24)');
+            polygon.setAttribute('stroke', '#d97706');
+            polygon.setAttribute('stroke-width', '2.5');
+            polygon.style.opacity = '0.25';
+        } else {
+            polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.24)');
+            polygon.setAttribute('stroke', '#d97706');
+            polygon.setAttribute('stroke-width', '2.5');
+            polygon.style.opacity = '1';
+        }
+    }
+
     #updateActiveHighlights() {
+        const searchActive = this.highlightedSpotIds !== null;
+
         for (const [spotId, polygon] of this.polygonBySpotId.entries()) {
-            const isActive = spotId === this.selectedSpotId;
-            polygon.setAttribute('fill', isActive ? 'rgba(217, 119, 6, 0.44)' : 'rgba(217, 119, 6, 0.24)');
-            polygon.setAttribute('stroke', isActive ? '#b45309' : '#d97706');
-            polygon.setAttribute('stroke-width', isActive ? '3.5' : '2.5');
+            this.#applyPolygonVisualState(spotId, polygon);
         }
 
         for (const [spotId, btn] of this.pinButtonBySpotId.entries()) {
-            const isActive = spotId === this.selectedSpotId;
-            btn.classList.toggle('z-30', isActive);
-            btn.classList.toggle('z-10', !isActive);
+            const isSelected = spotId === this.selectedSpotId;
+            const isMatched = searchActive && this.highlightedSpotIds.has(spotId);
+            const isDimmed = searchActive && !isMatched && !isSelected;
+
+            btn.classList.toggle('z-30', isSelected);
+            btn.classList.toggle('z-20', !isSelected && isMatched);
+            btn.classList.toggle('z-10', !isSelected && !isMatched && !isDimmed);
+            btn.classList.toggle('z-0', isDimmed);
+            btn.style.opacity = isDimmed ? '0.25' : '1';
 
             const badge = btn.querySelector('.pin-badge');
             const tooltip = btn.querySelector('.pin-tooltip');
 
             if (badge) {
-                badge.classList.toggle('scale-125', isActive);
-                badge.classList.toggle('ring-4', isActive);
-                badge.classList.toggle('ring-blue-400/40', isActive);
+                badge.classList.toggle('scale-125', isSelected);
+                badge.classList.toggle('scale-110', !isSelected && isMatched);
+                badge.classList.toggle('ring-4', isSelected || isMatched);
+                badge.classList.toggle('ring-blue-400/50', isSelected);
+                badge.classList.toggle('ring-emerald-400/75', !isSelected && isMatched);
+            } else {
+                btn.classList.toggle('ring-4', isSelected || isMatched);
+                btn.classList.toggle('ring-amber-400/70', isSelected || isMatched);
             }
+
             if (tooltip) {
-                tooltip.classList.toggle('opacity-100', isActive);
-                tooltip.classList.toggle('opacity-0', !isActive);
+                tooltip.classList.toggle('opacity-100', isSelected);
+                tooltip.classList.toggle('opacity-0', !isSelected);
             }
         }
     }

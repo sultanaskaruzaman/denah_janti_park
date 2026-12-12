@@ -142,11 +142,12 @@ class MapViewport {
         });
     }
 
-    focusOn(worldX, worldY, targetZoom = null) {
+    focusOn(worldX, worldY, targetZoom = 1.6) {
         this.#animateTo({
-            zoom: targetZoom !== null ? this.#clampZoom(targetZoom) : this.zoom,
+            zoom: this.#clampZoom(targetZoom),
             rotation: this.rotation,
-            worldCenter: { x: worldX, y: worldY },
+            worldCenter: { x: Number(worldX), y: Number(worldY) },
+            duration: 280,
         });
     }
 

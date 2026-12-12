@@ -68,6 +68,20 @@
         .map-route-animated {
             animation: route-flow 1.2s linear infinite;
         }
+
+        .map-pin-item,
+        .map-zone-polygon {
+            transition: opacity 180ms ease;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
     </style>
 </head>
 <body class="h-screen w-screen overflow-hidden select-none antialiased text-slate-800 bg-[#e9f2ec]">
@@ -151,7 +165,7 @@
 
         <div
             id="route-banner"
-            class="pointer-events-auto fixed top-20 left-1/2 z-30 hidden w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-white/95 px-4 py-2.5 shadow-xl backdrop-blur-md md:top-4"
+            class="pointer-events-auto fixed top-[10.5rem] left-1/2 z-20 hidden w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-white/95 px-4 py-2.5 shadow-xl backdrop-blur-md md:top-4 md:right-20 md:left-auto md:w-auto md:translate-x-0"
         >
             <div class="flex min-w-0 items-center gap-2.5">
                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
@@ -176,7 +190,7 @@
         <section
             id="spot-detail-panel"
             aria-hidden="true"
-            class="pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-20 md:bottom-16 md:left-4 md:max-h-none md:w-[360px] md:rounded-2xl"
+            class="pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-[7.5rem] md:bottom-16 md:left-4 md:max-h-none md:w-[360px] md:rounded-2xl"
         >
             <div class="flex justify-center pt-2.5 pb-1 md:hidden">
                 <span class="h-1 w-10 rounded-full bg-slate-300"></span>
@@ -252,29 +266,103 @@
             <p id="photo-lightbox-caption" class="max-w-lg text-center text-sm font-medium text-white/90"></p>
         </div>
 
-        <header class="pointer-events-auto fixed top-4 left-4 z-20 flex items-center gap-3 rounded-2xl border border-emerald-950/10 bg-white/90 px-4 py-2.5 shadow-lg backdrop-blur-md">
-            @if ($logoAssetUrl)
-                <img
-                    src="{{ $logoAssetUrl }}"
-                    alt="Logo Janti Park Klaten"
-                    class="h-9 w-auto max-w-[140px] object-contain"
-                />
-                <div class="hidden sm:block border-l border-slate-200 pl-3">
-                    <h1 class="text-sm font-semibold leading-tight text-slate-900">Denah Interaktif Janti Park</h1>
-                    <p class="text-xs text-slate-500">Klaten, Jawa Tengah</p>
+        <div class="pointer-events-none fixed top-3 left-3 right-[4.25rem] z-30 flex flex-col gap-2 sm:top-4 sm:left-4 md:right-auto md:max-w-[680px]">
+            <div class="flex flex-col gap-2 md:flex-row md:items-center">
+                <header class="pointer-events-auto flex w-fit items-center gap-2.5 rounded-2xl border border-emerald-950/10 bg-white/90 px-3.5 py-2 shadow-lg backdrop-blur-md">
+                    @if ($logoAssetUrl)
+                        <img
+                            src="{{ $logoAssetUrl }}"
+                            alt="Logo Janti Park Klaten"
+                            class="h-8 w-auto max-w-[130px] object-contain"
+                        />
+                        <div class="hidden sm:block border-l border-slate-200 pl-2.5">
+                            <h1 class="text-xs font-semibold leading-tight text-slate-900">Denah Interaktif Janti Park</h1>
+                            <p class="text-[11px] text-slate-500">Klaten, Jawa Tengah</p>
+                        </div>
+                    @else
+                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l5.447 2.724A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xs font-semibold leading-tight text-slate-900 sm:text-sm">Denah Interaktif Janti Park</h1>
+                            <p class="hidden text-[11px] text-slate-500 sm:block">Klaten, Jawa Tengah</p>
+                        </div>
+                    @endif
+                </header>
+
+                <div id="map-search-container" class="pointer-events-auto relative w-full md:w-[330px] lg:w-[370px]">
+                    <div class="flex items-center gap-2 rounded-2xl border border-emerald-950/10 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-md focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
+                        <svg class="h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="11" cy="11" r="7" />
+                            <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+                        </svg>
+                        <input
+                            id="map-search-input"
+                            type="text"
+                            autocomplete="off"
+                            aria-label="Cari lokasi di Janti Park"
+                            aria-expanded="false"
+                            aria-controls="map-search-dropdown"
+                            placeholder="Cari spot, wc, musholla, pendopo, gazebo..."
+                            class="w-full min-w-0 bg-transparent text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none sm:text-sm"
+                        />
+                        <svg
+                            id="search-loading-spinner"
+                            class="hidden h-4 w-4 shrink-0 animate-spin text-emerald-600"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                        >
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                            <path class="opacity-85" fill="currentColor" d="M4 12a8 8 0 018-8V1a11 11 0 00-11 11h3z" />
+                        </svg>
+                        <button
+                            id="btn-search-clear"
+                            type="button"
+                            aria-label="Hapus pencarian"
+                            class="hidden h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+                        >
+                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div
+                        id="map-search-dropdown"
+                        class="absolute inset-x-0 top-full z-50 mt-2 hidden overflow-hidden rounded-2xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md"
+                    >
+                        <div class="border-b border-slate-100 px-3.5 py-2 text-[11px] font-semibold text-slate-400">
+                            <span id="map-search-count">Hasil pencarian</span>
+                        </div>
+                        <div id="map-search-results" class="max-h-64 divide-y divide-slate-100 overflow-y-auto"></div>
+                        <div id="map-search-empty" class="hidden px-4 py-5 text-center">
+                            <p class="text-xs font-semibold text-slate-700">Spot tidak ditemukan</p>
+                            <p class="mt-1 text-[11px] text-slate-500">
+                                Coba kata kunci: pendopo, lesehan, gazebo, wc, musholla, warung, atau kolam.
+                            </p>
+                        </div>
+                    </div>
                 </div>
-            @else
-                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l5.447 2.724A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-sm font-semibold leading-tight text-slate-900">Denah Interaktif Janti Park</h1>
-                    <p class="text-xs text-slate-500">Klaten, Jawa Tengah</p>
-                </div>
-            @endif
-        </header>
+            </div>
+
+            <div
+                id="search-chips-bar"
+                class="no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto pb-0.5"
+            >
+                @foreach (['Pendopo', 'Lesehan', 'Gazebo', 'Toilet', 'Masjid', 'Warung', 'Kolam'] as $chip)
+                    <button
+                        type="button"
+                        data-search-chip="{{ $chip }}"
+                        aria-pressed="false"
+                        class="shrink-0 rounded-full border border-emerald-950/10 bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-md transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800"
+                    >
+                        {{ $chip }}
+                    </button>
+                @endforeach
+            </div>
+        </div>
 
         <div class="pointer-events-auto fixed top-4 right-4 z-20 flex flex-col items-center gap-1.5">
             <button
@@ -415,6 +503,7 @@
             'defaultOrigin' => $defaultOrigin,
             'userPinAssetUrl' => $userPinAssetUrl,
             'routeEndpoint' => route('map.route'),
+            'searchEndpoint' => route('map.search'),
             'assetBaseUrl' => rtrim(asset(''), '/'),
             'activeDate' => $activeDate,
         ];
@@ -422,5 +511,6 @@
     <script id="map-bootstrap-data" type="application/json">@json($mapBootstrap)</script>
     <script defer src="{{ asset('js/map-viewport.js') }}"></script>
     <script defer src="{{ asset('js/map-spots.js') }}"></script>
+    <script defer src="{{ asset('js/map-search.js') }}"></script>
 </body>
 </html>
