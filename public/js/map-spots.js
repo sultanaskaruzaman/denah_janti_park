@@ -67,6 +67,9 @@ class MapSpotLayer {
         origin,
         userPinAssetUrl = null,
         routeEndpoint = '/api/route',
+        spotsEndpoint = '/api/spots',
+        reservationsUrl = '/reservations',
+        selectedDate = '',
         assetBaseUrl = '',
     }) {
         this.viewport = viewport;
@@ -78,6 +81,9 @@ class MapSpotLayer {
         this.origin = { ...origin };
         this.userPinAssetUrl = userPinAssetUrl;
         this.routeEndpoint = routeEndpoint;
+        this.spotsEndpoint = spotsEndpoint;
+        this.reservationsUrl = reservationsUrl;
+        this.selectedDate = selectedDate;
         this.assetBaseUrl = assetBaseUrl.replace(/\/$/, '');
 
         this.selectedSpotId = null;
@@ -85,6 +91,7 @@ class MapSpotLayer {
         this.visibleSpotIds = null;
         this.activeRoute = null;
         this.activeRouteController = null;
+        this.dateFetchController = null;
 
         this.spotById = new Map();
         this.pinItems = [];
@@ -154,7 +161,62 @@ class MapSpotLayer {
         this.#updateActiveHighlights();
     }
 
-    selectSpot(spotId, { focus = false } = {}) {
+    getDetailPanelRect() {
+        if (!this.detailPanel || this.detailPanel.classList.contains('hidden')) {
+            return null;
+        }
+
+        return this.detailPanel.getBoundingClientRect();
+    }
+
+    async changeDate(nextDate) {
+        const cleaned = (nextDate || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
+            return;
+        }
+
+        if (this.dateFetchController) {
+            this.dateFetchController.abort();
+        }
+        this.dateFetchController = new AbortController();
+
+        if (this.dateFilterInput) {
+            this.dateFilterInput.disabled = true;
+        }
+
+        try {
+            const params = new URLSearchParams({ date: cleaned });
+            const response = await fetch(`${this.spotsEndpoint}?${params.toString()}`, {
+                headers: { Accept: 'application/json' },
+                signal: this.dateFetchController.signal,
+            });
+
+            if (!response.ok) {
+                throw new Error('Gagal memuat ketersediaan spot.');
+            }
+
+            const data = await response.json();
+            this.selectedDate = data.date ?? cleaned;
+
+            const nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set('date', this.selectedDate);
+            window.history.replaceState(null, '', nextUrl.toString());
+
+            this.#syncReservationLinks();
+            this.updateSpots(data.spots ?? []);
+            window.jantiMapSearch?.setActiveDate(this.selectedDate);
+        } catch (error) {
+            if (error.name !== 'AbortError' && this.dateFilterInput) {
+                this.dateFilterInput.value = this.selectedDate;
+            }
+        } finally {
+            if (this.dateFilterInput) {
+                this.dateFilterInput.disabled = false;
+            }
+        }
+    }
+
+    selectSpot(spotId, { focus = false, targetZoom = 1.6 } = {}) {
         const spot = this.spotById.get(spotId);
 
         if (!spot) {
@@ -166,9 +228,16 @@ class MapSpotLayer {
         this.#populateDetailPanel(spot);
         this.#openDetailPanel();
 
-        if (focus) {
-            this.viewport.focusOn(spot.coordinate.x, spot.coordinate.y);
-        }
+        // Wait one frame after opening so getBoundingClientRect reflects the rendered drawer/sheet.
+        requestAnimationFrame(() => {
+            const panelRect = this.getDetailPanelRect();
+
+            if (focus) {
+                this.viewport.focusOn(spot.coordinate.x, spot.coordinate.y, targetZoom, panelRect);
+            } else {
+                this.viewport.ensureVisibleOutsideObstacle(spot.coordinate.x, spot.coordinate.y, panelRect);
+            }
+        });
     }
 
     closePanel() {
@@ -251,7 +320,10 @@ class MapSpotLayer {
         this.detailCoord = document.getElementById('detail-spot-coord');
         this.detailError = document.getElementById('detail-route-error');
         this.btnRouteToSpot = document.getElementById('btn-route-to-spot');
+        this.btnSimulateReservation = document.getElementById('btn-simulate-reservation');
         this.btnCloseDetail = document.getElementById('btn-close-detail');
+        this.dateFilterInput = document.getElementById('map-date-filter');
+        this.reservationsPageLink = document.getElementById('link-reservations-page');
 
         this.routeBanner = document.getElementById('route-banner');
         this.routeBannerTitle = document.getElementById('route-banner-title');
@@ -279,6 +351,10 @@ class MapSpotLayer {
             if (this.selectedSpotId !== null) {
                 this.requestRouteToSpot(this.spotById.get(this.selectedSpotId));
             }
+        });
+
+        this.dateFilterInput?.addEventListener('change', (event) => {
+            this.changeDate(event.target.value);
         });
 
         document.addEventListener('keydown', (event) => {
@@ -618,7 +694,35 @@ class MapSpotLayer {
         }
 
         this.#setDetailError(null);
+        this.#updateDetailReservationLink(spot);
         this.#renderPhotoGallery(spot);
+    }
+
+    #syncReservationLinks() {
+        if (this.reservationsPageLink) {
+            this.reservationsPageLink.href = `${this.reservationsUrl}?date=${encodeURIComponent(this.selectedDate)}`;
+        }
+    }
+
+    #updateDetailReservationLink(spot) {
+        if (!this.btnSimulateReservation) {
+            return;
+        }
+
+        const canSimulate = spot.reservable === true && spot.status_meta?.status === 'available';
+
+        if (canSimulate) {
+            const params = new URLSearchParams({
+                spot_id: String(spot.id),
+                date: this.selectedDate,
+            });
+            this.btnSimulateReservation.href = `${this.reservationsUrl}?${params.toString()}`;
+            this.btnSimulateReservation.classList.remove('hidden');
+            this.btnSimulateReservation.classList.add('flex');
+        } else {
+            this.btnSimulateReservation.classList.add('hidden');
+            this.btnSimulateReservation.classList.remove('flex');
+        }
     }
 
     #renderPhotoGallery(spot) {
@@ -852,6 +956,9 @@ document.addEventListener('DOMContentLoaded', () => {
         origin: payload.defaultOrigin ?? { x: 500, y: 620, label: 'Loket Tiket Masuk' },
         userPinAssetUrl: payload.userPinAssetUrl ?? null,
         routeEndpoint: payload.routeEndpoint ?? '/api/route',
+        spotsEndpoint: payload.spotsEndpoint ?? '/api/spots',
+        reservationsUrl: payload.reservationsUrl ?? '/reservations',
+        selectedDate: payload.selectedDate ?? '',
         assetBaseUrl: payload.assetBaseUrl ?? '',
     });
 });

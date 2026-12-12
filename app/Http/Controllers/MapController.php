@@ -49,9 +49,25 @@ class MapController extends Controller
             'userPinAssetUrl' => $this->resolvePublicAsset('assets/icons/user-pin'),
             'canvasWidth' => Coordinate::MAX_X,
             'canvasHeight' => Coordinate::MAX_Y,
-            'activeDate' => $date,
+            'selectedDate' => $date,
             'spotsPayload' => $spotsPayload,
             'defaultOrigin' => $defaultOrigin,
+        ]);
+    }
+
+    public function spots(Request $request): JsonResponse
+    {
+        $date = $this->resolveTargetDate($request->query('date'));
+
+        $spotsPayload = Spot::with(['photos', 'reservations'])
+            ->get()
+            ->map(static fn (Spot $spot): array => SpotFactory::fromModel($spot, $date)->toMapPayload())
+            ->values()
+            ->all();
+
+        return response()->json([
+            'date' => $date,
+            'spots' => $spotsPayload,
         ]);
     }
 

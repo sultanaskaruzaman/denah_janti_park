@@ -283,8 +283,7 @@ class MapSearchController {
 
             item.addEventListener('click', () => {
                 this.closeDropdown();
-                this.viewport.focusOn(spot.coordinate.x, spot.coordinate.y);
-                this.spotLayer.selectSpot(spot.id);
+                this.spotLayer.selectSpot(spot.id, { focus: true });
             });
 
             this.resultsListEl.appendChild(item);
@@ -371,6 +370,6 @@ document.addEventListener('DOMContentLoaded', () => {
         viewport,
         spotLayer,
         searchEndpoint: payload.searchEndpoint ?? '/api/spots/search',
-        activeDate: payload.activeDate ?? null,
+        activeDate: payload.selectedDate ?? payload.activeDate ?? null,
     });
 });

@@ -190,7 +190,7 @@
         <section
             id="spot-detail-panel"
             aria-hidden="true"
-            class="pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-[7.5rem] md:bottom-16 md:left-4 md:max-h-none md:w-[360px] md:rounded-2xl"
+            class="pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden max-h-[76vh] flex-col overflow-hidden rounded-t-3xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-[8.75rem] md:bottom-16 md:left-4 md:max-h-none md:w-[360px] md:rounded-2xl lg:top-[7.5rem]"
         >
             <div class="flex justify-center pt-2.5 pb-1 md:hidden">
                 <span class="h-1 w-10 rounded-full bg-slate-300"></span>
@@ -237,7 +237,14 @@
                 <p id="detail-route-error" class="hidden rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700"></p>
             </div>
 
-            <div class="border-t border-slate-100 bg-white/95 px-5 py-3.5">
+            <div class="flex flex-col gap-2 border-t border-slate-100 bg-white/95 px-5 py-3.5">
+                <a
+                    id="btn-simulate-reservation"
+                    href="{{ route('reservations.index', ['date' => $selectedDate]) }}"
+                    class="hidden w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white active:scale-[0.99]"
+                >
+                    Simulasikan Reservasi
+                </a>
                 <button
                     id="btn-route-to-spot"
                     type="button"
@@ -266,8 +273,8 @@
             <p id="photo-lightbox-caption" class="max-w-lg text-center text-sm font-medium text-white/90"></p>
         </div>
 
-        <div class="pointer-events-none fixed top-3 left-3 right-[4.25rem] z-30 flex flex-col gap-2 sm:top-4 sm:left-4 md:right-auto md:max-w-[680px]">
-            <div class="flex flex-col gap-2 md:flex-row md:items-center">
+        <div class="pointer-events-none fixed top-3 left-3 right-[4.25rem] z-30 flex flex-col gap-2 sm:top-4 sm:left-4 md:right-20 lg:max-w-[960px]">
+            <div class="flex flex-wrap items-center gap-2">
                 <header class="pointer-events-auto flex w-fit items-center gap-2.5 rounded-2xl border border-emerald-950/10 bg-white/90 px-3.5 py-2 shadow-lg backdrop-blur-md">
                     @if ($logoAssetUrl)
                         <img
@@ -292,7 +299,7 @@
                     @endif
                 </header>
 
-                <div id="map-search-container" class="pointer-events-auto relative w-full md:w-[330px] lg:w-[370px]">
+                <div id="map-search-container" class="pointer-events-auto relative w-full md:w-[300px] lg:w-[340px]">
                     <div class="flex items-center gap-2 rounded-2xl border border-emerald-950/10 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-md focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
                         <svg class="h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <circle cx="11" cy="11" r="7" />
@@ -344,6 +351,24 @@
                             </p>
                         </div>
                     </div>
+                </div>
+
+                <div class="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-emerald-950/10 bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
+                    <label for="map-date-filter" class="sr-only">Tanggal ketersediaan</label>
+                    <input
+                        id="map-date-filter"
+                        type="date"
+                        value="{{ $selectedDate }}"
+                        title="Cek ketersediaan Pendopo & Lesehan per tanggal"
+                        class="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                    />
+                    <a
+                        id="link-reservations-page"
+                        href="{{ route('reservations.index', ['date' => $selectedDate]) }}"
+                        class="whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95"
+                    >
+                        Simulasi Reservasi
+                    </a>
                 </div>
             </div>
 
@@ -503,9 +528,11 @@
             'defaultOrigin' => $defaultOrigin,
             'userPinAssetUrl' => $userPinAssetUrl,
             'routeEndpoint' => route('map.route'),
+            'spotsEndpoint' => route('map.spots'),
             'searchEndpoint' => route('map.search'),
+            'reservationsUrl' => route('reservations.index'),
             'assetBaseUrl' => rtrim(asset(''), '/'),
-            'activeDate' => $activeDate,
+            'selectedDate' => $selectedDate,
         ];
     @endphp
     <script id="map-bootstrap-data" type="application/json">@json($mapBootstrap)</script>

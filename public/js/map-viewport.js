@@ -142,13 +142,110 @@ class MapViewport {
         });
     }
 
-    focusOn(worldX, worldY, targetZoom = 1.6) {
+    focusOn(worldX, worldY, targetZoom = 1.6, obstacleRect = null) {
+        const targetScreen = obstacleRect
+            ? this.#computeSafeArea(obstacleRect, 56).center
+            : null;
+
         this.#animateTo({
             zoom: this.#clampZoom(targetZoom),
             rotation: this.rotation,
             worldCenter: { x: Number(worldX), y: Number(worldY) },
+            targetScreen,
             duration: 280,
         });
+    }
+
+    ensureVisibleOutsideObstacle(worldX, worldY, obstacleRect, padding = 56) {
+        const screen = this.worldToScreen(Number(worldX), Number(worldY));
+        const safe = this.#computeSafeArea(obstacleRect, padding);
+
+        const insideObstacle = safe.obstacle !== null
+            && screen.x >= safe.obstacle.left - 16
+            && screen.x <= safe.obstacle.right + 16
+            && screen.y >= safe.obstacle.top - 16
+            && screen.y <= safe.obstacle.bottom + 16;
+
+        const outsideSafeBounds = screen.x < safe.minX
+            || screen.x > safe.maxX
+            || screen.y < safe.minY
+            || screen.y > safe.maxY;
+
+        if (!insideObstacle && !outsideSafeBounds) {
+            return false;
+        }
+
+        // Pan smoothly to safe area center without changing the current zoom or rotation.
+        this.#animateTo({
+            zoom: this.zoom,
+            rotation: this.rotation,
+            worldCenter: { x: Number(worldX), y: Number(worldY) },
+            targetScreen: safe.center,
+            duration: 280,
+        });
+
+        return true;
+    }
+
+    // Computes the unobstructed viewport rectangle outside a side drawer or mobile bottom sheet.
+    #computeSafeArea(obstacleRect, padding = 56) {
+        const width = this.viewport.clientWidth;
+        const height = this.viewport.clientHeight;
+        const viewportRect = this.viewport.getBoundingClientRect();
+
+        let minX = padding;
+        let maxX = width - padding;
+        let minY = padding;
+        let maxY = height - padding;
+        let obstacle = null;
+
+        if (obstacleRect && obstacleRect.width > 0 && obstacleRect.height > 0) {
+            obstacle = {
+                left: obstacleRect.left - viewportRect.left,
+                right: obstacleRect.right - viewportRect.left,
+                top: obstacleRect.top - viewportRect.top,
+                bottom: obstacleRect.bottom - viewportRect.top,
+                width: obstacleRect.width,
+                height: obstacleRect.height,
+            };
+
+            const isBottomSheet = obstacle.width >= width * 0.6 && obstacle.bottom >= height - 24;
+
+            if (isBottomSheet) {
+                maxY = Math.min(maxY, obstacle.top - padding);
+                if (minY > maxY) {
+                    const midY = Math.max(24, obstacle.top / 2);
+                    minY = midY;
+                    maxY = midY;
+                }
+            } else if (obstacle.left < width / 2) {
+                minX = Math.max(minX, obstacle.right + padding);
+                if (minX > maxX) {
+                    const midX = Math.min(width - 24, (obstacle.right + width) / 2);
+                    minX = midX;
+                    maxX = midX;
+                }
+            } else {
+                maxX = Math.min(maxX, obstacle.left - padding);
+                if (minX > maxX) {
+                    const midX = Math.max(24, obstacle.left / 2);
+                    minX = midX;
+                    maxX = midX;
+                }
+            }
+        }
+
+        return {
+            minX,
+            maxX,
+            minY,
+            maxY,
+            obstacle,
+            center: {
+                x: (minX + maxX) / 2,
+                y: (minY + maxY) / 2,
+            },
+        };
     }
 
     #localToWorld(sx, sy) {
@@ -205,13 +302,13 @@ class MapViewport {
         return normalized === 360 ? 0 : normalized;
     }
 
-    #animateTo({ zoom, rotation, worldCenter = null, duration = 200 }) {
+    #animateTo({ zoom, rotation, worldCenter = null, targetScreen = null, duration = 200 }) {
         this.#cancelAnimation();
 
-        const cx = this.viewport.clientWidth / 2;
-        const cy = this.viewport.clientHeight / 2;
-        const startWorldCenter = this.#localToWorld(cx, cy);
-        const endWorldCenter = worldCenter ?? startWorldCenter;
+        const targetX = targetScreen ? targetScreen.x : this.viewport.clientWidth / 2;
+        const targetY = targetScreen ? targetScreen.y : this.viewport.clientHeight / 2;
+        const startWorldAtTarget = this.#localToWorld(targetX, targetY);
+        const endWorldAtTarget = worldCenter ?? startWorldAtTarget;
 
         const startZoom = this.zoom;
         const startRotation = this.rotation;
@@ -227,9 +324,9 @@ class MapViewport {
             this.zoom = startZoom + (zoom - startZoom) * eased;
             this.rotation = this.#normalizeDegrees(startRotation + rotationDelta * eased);
 
-            const wx = startWorldCenter.x + (endWorldCenter.x - startWorldCenter.x) * eased;
-            const wy = startWorldCenter.y + (endWorldCenter.y - startWorldCenter.y) * eased;
-            this.#pinWorldPointToLocal(wx, wy, cx, cy);
+            const wx = startWorldAtTarget.x + (endWorldAtTarget.x - startWorldAtTarget.x) * eased;
+            const wy = startWorldAtTarget.y + (endWorldAtTarget.y - startWorldAtTarget.y) * eased;
+            this.#pinWorldPointToLocal(wx, wy, targetX, targetY);
             this.#render();
 
             if (t < 1) {
@@ -237,7 +334,7 @@ class MapViewport {
             } else {
                 this.zoom = zoom;
                 this.rotation = this.#normalizeDegrees(rotation);
-                this.#pinWorldPointToLocal(endWorldCenter.x, endWorldCenter.y, cx, cy);
+                this.#pinWorldPointToLocal(endWorldAtTarget.x, endWorldAtTarget.y, targetX, targetY);
                 this.animationFrameId = null;
                 this.#render();
             }
