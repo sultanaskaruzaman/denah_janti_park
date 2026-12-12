@@ -267,7 +267,8 @@ class MapQrScanner {
     #handleInitialCheckpoint() {
         if (this.activeCheckpoint) {
             requestAnimationFrame(() => {
-                this.viewport.focusOn(this.activeCheckpoint.x, this.activeCheckpoint.y, 1.5);
+                const safeRect = this.spotLayer.getSafeViewportRect({ panelOpen: false });
+                this.viewport.focusOn(this.activeCheckpoint.x, this.activeCheckpoint.y, 1.5, safeRect);
                 this.showToast(`Lokasi diperbarui: ${this.activeCheckpoint.location_name}`);
             });
 

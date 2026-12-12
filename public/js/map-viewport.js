@@ -143,9 +143,13 @@ class MapViewport {
         });
     }
 
-    focusOn(worldX, worldY, targetZoom = 1.6, obstacleRect = null) {
-        const targetScreen = obstacleRect
-            ? this.#computeSafeArea(obstacleRect, 56).center
+    focusOn(worldX, worldY, targetZoom = 1.6, safeRect = null) {
+        const rect = safeRect ? this.#normalizeSafeRect(safeRect) : null;
+        const targetScreen = rect
+            ? {
+                x: (rect.left + rect.right) / 2,
+                y: (rect.top + rect.bottom) / 2,
+            }
             : null;
 
         this.#animateTo({
@@ -157,38 +161,75 @@ class MapViewport {
         });
     }
 
-    ensureVisibleOutsideObstacle(worldX, worldY, obstacleRect, padding = 56) {
+    ensureVisibleInSafeRect(worldX, worldY, safeRect) {
+        const rect = this.#normalizeSafeRect(safeRect);
         const screen = this.worldToScreen(Number(worldX), Number(worldY));
-        const safe = this.#computeSafeArea(obstacleRect, padding);
 
-        const insideObstacle = safe.obstacle !== null
-            && screen.x >= safe.obstacle.left - 16
-            && screen.x <= safe.obstacle.right + 16
-            && screen.y >= safe.obstacle.top - 16
-            && screen.y <= safe.obstacle.bottom + 16;
+        const outsideSafeRect = screen.x < rect.left
+            || screen.x > rect.right
+            || screen.y < rect.top
+            || screen.y > rect.bottom;
 
-        const outsideSafeBounds = screen.x < safe.minX
-            || screen.x > safe.maxX
-            || screen.y < safe.minY
-            || screen.y > safe.maxY;
-
-        if (!insideObstacle && !outsideSafeBounds) {
+        if (!outsideSafeRect) {
             return false;
         }
 
-        // Pan smoothly to safe area center without changing the current zoom or rotation.
+        // Pan smoothly to the safe area center without changing zoom or rotation.
         this.#animateTo({
             zoom: this.zoom,
             rotation: this.rotation,
             worldCenter: { x: Number(worldX), y: Number(worldY) },
-            targetScreen: safe.center,
+            targetScreen: {
+                x: (rect.left + rect.right) / 2,
+                y: (rect.top + rect.bottom) / 2,
+            },
             duration: 280,
         });
 
         return true;
     }
 
-    // Computes the unobstructed viewport rectangle outside a side drawer or mobile bottom sheet.
+    ensureVisibleOutsideObstacle(worldX, worldY, obstacleRect, padding = 56) {
+        const safe = this.#computeSafeArea(obstacleRect, padding);
+
+        return this.ensureVisibleInSafeRect(worldX, worldY, {
+            left: safe.minX,
+            right: safe.maxX,
+            top: safe.minY,
+            bottom: safe.maxY,
+        });
+    }
+
+    #normalizeSafeRect(safeRect) {
+        const width = this.viewport.clientWidth;
+        const height = this.viewport.clientHeight;
+
+        let left = Number.isFinite(safeRect?.left) ? Number(safeRect.left) : 48;
+        let right = Number.isFinite(safeRect?.right) ? Number(safeRect.right) : width - 48;
+        let top = Number.isFinite(safeRect?.top) ? Number(safeRect.top) : 48;
+        let bottom = Number.isFinite(safeRect?.bottom) ? Number(safeRect.bottom) : height - 48;
+
+        left = Math.max(0, Math.min(width, left));
+        right = Math.max(0, Math.min(width, right));
+        top = Math.max(0, Math.min(height, top));
+        bottom = Math.max(0, Math.min(height, bottom));
+
+        if (left > right) {
+            const midX = (left + right) / 2;
+            left = midX;
+            right = midX;
+        }
+
+        if (top > bottom) {
+            const midY = (top + bottom) / 2;
+            top = midY;
+            bottom = midY;
+        }
+
+        return { left, right, top, bottom };
+    }
+
+    // Fallback safe-area estimator when only a single obstacle rect is supplied.
     #computeSafeArea(obstacleRect, padding = 56) {
         const width = this.viewport.clientWidth;
         const height = this.viewport.clientHeight;

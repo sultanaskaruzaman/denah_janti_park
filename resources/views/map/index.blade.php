@@ -281,6 +281,7 @@
 
         <div
             id="route-banner"
+            data-map-hud="top"
             class="pointer-events-auto fixed top-[10.5rem] left-1/2 z-20 hidden w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-white/95 px-4 py-2.5 shadow-xl backdrop-blur-md md:top-4 md:right-20 md:left-auto md:w-auto md:translate-x-0"
         >
             <div class="flex min-w-0 items-center gap-2.5">
@@ -511,7 +512,7 @@
 
         <div class="pointer-events-none fixed top-3 left-3 right-[4.25rem] z-30 flex flex-col gap-2 sm:top-4 sm:left-4 md:right-20 lg:max-w-[1140px]">
             <div class="flex flex-wrap items-center gap-2">
-                <header class="pointer-events-auto flex w-fit items-center gap-2.5 rounded-2xl border border-emerald-950/10 bg-white/90 px-3.5 py-2 shadow-lg backdrop-blur-md">
+                <header data-map-hud="top" class="pointer-events-auto flex w-fit items-center gap-2.5 rounded-2xl border border-emerald-950/10 bg-white/90 px-3.5 py-2 shadow-lg backdrop-blur-md">
                     @if ($logoAssetUrl)
                         <img
                             src="{{ $logoAssetUrl }}"
@@ -536,7 +537,7 @@
                 </header>
 
                 <div id="map-search-container" class="pointer-events-auto relative w-full md:w-[300px] lg:w-[340px]">
-                    <div class="flex items-center gap-2 rounded-2xl border border-emerald-950/10 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-md focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
+                    <div data-map-hud="top" class="flex items-center gap-2 rounded-2xl border border-emerald-950/10 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-md focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
                         <svg class="h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <circle cx="11" cy="11" r="7" />
                             <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
@@ -589,7 +590,7 @@
                     </div>
                 </div>
 
-                <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-emerald-950/10 bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
+                <div id="map-toolbar-actions" data-map-hud="top" class="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-emerald-950/10 bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
                     <label for="map-date-filter" class="sr-only">Tanggal ketersediaan</label>
                     <input
                         id="map-date-filter"
@@ -629,6 +630,7 @@
 
             <div
                 id="search-chips-bar"
+                data-map-hud="top"
                 class="no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto pb-0.5"
             >
                 @foreach (['Pendopo', 'Lesehan', 'Gazebo', 'Toilet', 'Masjid', 'Warung', 'Kolam'] as $chip)
@@ -644,7 +646,7 @@
             </div>
         </div>
 
-        <div class="pointer-events-auto fixed top-4 right-4 z-20 flex flex-col items-center gap-1.5">
+        <div id="map-compass-hud" data-map-hud="top" class="pointer-events-auto fixed top-4 right-4 z-20 flex flex-col items-center gap-1.5">
             <button
                 id="btn-compass"
                 type="button"
@@ -671,8 +673,8 @@
             </span>
         </div>
 
-        <aside class="pointer-events-auto fixed right-4 bottom-4 z-20 flex flex-col items-end gap-2.5">
-            <div class="flex flex-col items-center overflow-hidden rounded-2xl border border-emerald-950/10 bg-white/90 shadow-lg backdrop-blur-md">
+        <aside id="map-controls-dock" data-map-hud="bottom-right" class="pointer-events-auto fixed right-4 bottom-4 z-20 flex flex-col items-end gap-2.5">
+            <div data-map-hud="right-column" class="flex flex-col items-center overflow-hidden rounded-2xl border border-emerald-950/10 bg-white/90 shadow-lg backdrop-blur-md">
                 <button
                     id="btn-zoom-in"
                     type="button"
@@ -697,7 +699,7 @@
                 </button>
             </div>
 
-            <div class="flex items-center gap-2 rounded-2xl border border-emerald-950/10 bg-white/90 px-3 py-2 shadow-lg backdrop-blur-md">
+            <div data-map-hud="bottom-bar" class="flex items-center gap-2 rounded-2xl border border-emerald-950/10 bg-white/90 px-3 py-2 shadow-lg backdrop-blur-md">
                 <button
                     id="btn-rotate-left"
                     type="button"
@@ -745,7 +747,7 @@
             </div>
         </aside>
 
-        <div class="pointer-events-auto fixed bottom-4 left-4 z-20 flex flex-col items-start gap-2">
+        <div id="map-coord-hud" data-map-hud="bottom-bar" class="pointer-events-auto fixed bottom-4 left-4 z-20 flex flex-col items-start gap-2">
             <div
                 id="coord-copied-toast"
                 class="hidden rounded-xl bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-lg"

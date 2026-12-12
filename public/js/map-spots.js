@@ -93,6 +93,8 @@ class MapSpotLayer {
         this.activeRouteController = null;
         this.dateFetchController = null;
         this.sheetState = 'closed';
+        this.activeHalfRatio = 0.46;
+        this.chipsHiddenBySheet = false;
         this.sheetCloseTimer = null;
         this.sheetDragState = null;
 
@@ -128,7 +130,8 @@ class MapSpotLayer {
 
         if (focus) {
             const targetZoom = Math.max(this.viewport.getState().zoom, 1.45);
-            this.viewport.focusOn(this.origin.x, this.origin.y, targetZoom, this.getDetailPanelRect());
+            const safeRect = this.getSafeViewportRect();
+            this.viewport.focusOn(this.origin.x, this.origin.y, targetZoom, safeRect);
         }
     }
 
@@ -174,6 +177,97 @@ class MapSpotLayer {
         this.#updateActiveHighlights();
     }
 
+    // Computes the unobstructed viewport rectangle free of top HUD, detail panel, and corner controls.
+    getSafeViewportRect({ panelOpen = null } = {}) {
+        const viewportRect = this.viewportEl.getBoundingClientRect();
+        const width = viewportRect.width || window.innerWidth;
+        const height = viewportRect.height || window.innerHeight;
+        const isMobile = this.#isMobileViewport();
+
+        let topHudBottom = 0;
+        for (const el of document.querySelectorAll('[data-map-hud="top"]')) {
+            const rect = el.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) {
+                continue;
+            }
+            topHudBottom = Math.max(topHudBottom, rect.bottom - viewportRect.top);
+        }
+
+        const topPadding = isMobile ? 20 : 32;
+        let top = topHudBottom > 0 ? topHudBottom + topPadding : topPadding;
+        let left = isMobile ? 24 : 36;
+        let right = width - (isMobile ? 24 : 36);
+        let bottom = height - (isMobile ? 24 : 36);
+
+        const isPanelOpen = panelOpen ?? (isMobile
+            ? this.sheetState !== 'closed'
+            : Boolean(this.detailPanel && !this.detailPanel.classList.contains('hidden')));
+
+        if (isMobile) {
+            if (isPanelOpen) {
+                const halfHeight = Math.round(height * this.activeHalfRatio);
+                bottom = height - halfHeight - 20;
+            } else {
+                for (const el of document.querySelectorAll('[data-map-hud="bottom-bar"]')) {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width <= 0 || rect.height <= 0) {
+                        continue;
+                    }
+                    bottom = Math.min(bottom, (rect.top - viewportRect.top) - 20);
+                }
+            }
+        } else {
+            if (isPanelOpen && this.detailPanel && !this.detailPanel.classList.contains('hidden')) {
+                const panelRect = this.detailPanel.getBoundingClientRect();
+                if (panelRect.width > 0 && panelRect.height > 0) {
+                    const panelLeft = panelRect.left - viewportRect.left;
+                    const panelRight = panelRect.right - viewportRect.left;
+
+                    if (panelLeft < width / 2) {
+                        left = Math.max(left, panelRight + 36);
+                    } else {
+                        right = Math.min(right, panelLeft - 36);
+                    }
+                }
+            }
+
+            for (const el of document.querySelectorAll('[data-map-hud="right-column"]')) {
+                const rect = el.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) {
+                    continue;
+                }
+                right = Math.min(right, (rect.left - viewportRect.left) - 24);
+            }
+
+            for (const el of document.querySelectorAll('[data-map-hud="bottom-bar"]')) {
+                const rect = el.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) {
+                    continue;
+                }
+                bottom = Math.min(bottom, (rect.top - viewportRect.top) - 24);
+            }
+        }
+
+        left = Math.max(12, Math.min(width - 12, left));
+        right = Math.max(12, Math.min(width - 12, right));
+        top = Math.max(12, Math.min(height - 12, top));
+        bottom = Math.max(12, Math.min(height - 12, bottom));
+
+        if (left > right) {
+            const midX = (left + right) / 2;
+            left = midX;
+            right = midX;
+        }
+
+        if (top > bottom) {
+            const midY = (top + bottom) / 2;
+            top = midY;
+            bottom = midY;
+        }
+
+        return { left, right, top, bottom };
+    }
+
     getDetailPanelRect() {
         if (!this.detailPanel || this.detailPanel.classList.contains('hidden')) {
             return null;
@@ -181,7 +275,9 @@ class MapSpotLayer {
 
         if (this.#isMobileViewport()) {
             const vh = window.innerHeight;
-            const targetHeight = this.sheetState === 'full' ? vh * 0.92 : vh * 0.46;
+            const targetHeight = this.sheetState === 'full'
+                ? Math.round(vh * 0.92)
+                : Math.round(vh * this.activeHalfRatio);
 
             return {
                 left: 0,
@@ -255,14 +351,14 @@ class MapSpotLayer {
         this.#populateDetailPanel(spot);
         this.#openDetailPanel();
 
-        // Wait one frame after opening so getBoundingClientRect reflects the rendered drawer/sheet.
+        // Wait one frame after opening so HUD and panel rects reflect the final layout.
         requestAnimationFrame(() => {
-            const panelRect = this.getDetailPanelRect();
+            const safeRect = this.getSafeViewportRect({ panelOpen: true });
 
             if (focus) {
-                this.viewport.focusOn(spot.coordinate.x, spot.coordinate.y, targetZoom, panelRect);
+                this.viewport.focusOn(spot.coordinate.x, spot.coordinate.y, targetZoom, safeRect);
             } else {
-                this.viewport.ensureVisibleOutsideObstacle(spot.coordinate.x, spot.coordinate.y, panelRect);
+                this.viewport.ensureVisibleInSafeRect(spot.coordinate.x, spot.coordinate.y, safeRect);
             }
         });
     }
@@ -279,6 +375,7 @@ class MapSpotLayer {
         this.sheetState = 'closed';
         this.detailPanel.dataset.sheetState = 'closed';
         this.detailPanel.setAttribute('aria-hidden', 'true');
+        this.#restoreMobileSafeSpace();
 
         if (this.#isMobileViewport() && !this.detailPanel.classList.contains('hidden')) {
             this.detailPanel.classList.add('sheet-snapping');
@@ -358,6 +455,7 @@ class MapSpotLayer {
         this.detailPanel = document.getElementById('spot-detail-panel');
         this.sheetDragArea = document.getElementById('sheet-drag-area');
         this.sheetDragHint = document.getElementById('sheet-drag-hint');
+        this.chipsBarEl = document.getElementById('search-chips-bar');
         this.detailTitle = document.getElementById('detail-spot-name');
         this.detailCategory = document.getElementById('detail-spot-category');
         this.detailStatusBadge = document.getElementById('detail-status-badge');
@@ -408,8 +506,11 @@ class MapSpotLayer {
 
         window.addEventListener('resize', () => {
             if (!this.#isMobileViewport()) {
+                this.#restoreMobileSafeSpace();
                 this.#resetSheetInlineStyles();
             } else if (this.sheetState === 'half' || this.sheetState === 'full') {
+                this.#restoreMobileSafeSpace();
+                this.#prepareMobileSafeSpace();
                 this.#setMobileSheetState(this.sheetState, false);
             }
         });
@@ -668,6 +769,35 @@ class MapSpotLayer {
         this.detailPanel.style.transform = '';
     }
 
+    #prepareMobileSafeSpace() {
+        this.activeHalfRatio = 0.46;
+
+        if (!this.#isMobileViewport()) {
+            return;
+        }
+
+        let safe = this.getSafeViewportRect({ panelOpen: true });
+
+        if (safe.bottom - safe.top < 110 && this.chipsBarEl && !this.chipsBarEl.classList.contains('hidden')) {
+            this.chipsBarEl.classList.add('hidden');
+            this.chipsHiddenBySheet = true;
+            safe = this.getSafeViewportRect({ panelOpen: true });
+        }
+
+        if (safe.bottom - safe.top < 110) {
+            this.activeHalfRatio = 0.4;
+        }
+    }
+
+    #restoreMobileSafeSpace() {
+        this.activeHalfRatio = 0.46;
+
+        if (this.chipsHiddenBySheet && this.chipsBarEl) {
+            this.chipsBarEl.classList.remove('hidden');
+            this.chipsHiddenBySheet = false;
+        }
+    }
+
     #setMobileSheetState(state, animate = true) {
         if (!this.detailPanel || !this.#isMobileViewport()) {
             return;
@@ -679,7 +809,7 @@ class MapSpotLayer {
         this.detailPanel.classList.toggle('sheet-snapping', animate);
 
         const vh = window.innerHeight;
-        const halfHeight = Math.round(vh * 0.46);
+        const halfHeight = Math.round(vh * this.activeHalfRatio);
         const fullHeight = Math.round(vh * 0.92);
 
         if (state === 'full') {
@@ -717,7 +847,7 @@ class MapSpotLayer {
                 startTime: performance.now(),
                 startHeight: this.detailPanel.getBoundingClientRect().height,
                 startState: this.sheetState,
-                halfHeight: Math.round(vh * 0.46),
+                halfHeight: Math.round(vh * this.activeHalfRatio),
                 fullHeight: Math.round(vh * 0.92),
                 moved: false,
             };
@@ -807,7 +937,8 @@ class MapSpotLayer {
         this.detailPanel.setAttribute('aria-hidden', 'false');
 
         if (this.#isMobileViewport()) {
-            const halfHeight = Math.round(window.innerHeight * 0.46);
+            this.#prepareMobileSafeSpace();
+            const halfHeight = Math.round(window.innerHeight * this.activeHalfRatio);
             this.sheetState = 'half';
             this.detailPanel.dataset.sheetState = 'half';
 
