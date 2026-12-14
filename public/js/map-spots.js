@@ -1,5 +1,12 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+const PIN_WIDTH = 32;
+const PIN_HEIGHT = 40;
+const PIN_HEAD_OFFSET_Y = 25;
+const LABEL_GAP_X = 20;
+const LABEL_HEIGHT = 16;
+const LABEL_PADDING = 3;
+
 const CATEGORY_LABELS = {
     pendopo: 'Pendopo',
     lesehan: 'Lesehan',
@@ -20,6 +27,61 @@ const CATEGORY_LABELS = {
     'loket-tiket': 'Loket Tiket',
     'titik-kumpul': 'Titik Kumpul',
 };
+
+const CATEGORY_COLORS = {
+    pendopo: '#4f46e5',
+    lesehan: '#0f766e',
+    gazebo: '#d97706',
+    'kolam-dewasa': '#0284c7',
+    'kolam-anak': '#0284c7',
+    'terapi-ikan': '#0284c7',
+    'sewa-ban': '#0284c7',
+    warung: '#ea580c',
+    masjid: '#059669',
+    outbond: '#4d7c0f',
+    camp: '#4d7c0f',
+    rescue: '#e11d48',
+    toilet: '#475569',
+    parkir: '#475569',
+    'loket-tiket': '#475569',
+    'gedung-serba-guna': '#475569',
+    'smoking-area': '#475569',
+    'titik-kumpul': '#475569',
+};
+
+const CATEGORY_LABEL_TEXT_COLORS = {
+    pendopo: '#3730a3',
+    lesehan: '#115e59',
+    gazebo: '#92400e',
+    'kolam-dewasa': '#0369a1',
+    'kolam-anak': '#0369a1',
+    'terapi-ikan': '#0369a1',
+    'sewa-ban': '#0369a1',
+    warung: '#9a3412',
+    masjid: '#065f46',
+    outbond: '#3f6212',
+    camp: '#3f6212',
+    rescue: '#9f1239',
+    toilet: '#334155',
+    parkir: '#334155',
+    'loket-tiket': '#334155',
+    'gedung-serba-guna': '#334155',
+    'smoking-area': '#334155',
+    'titik-kumpul': '#334155',
+};
+
+const LANDMARK_CATEGORIES = new Set([
+    'pendopo',
+    'gazebo',
+    'masjid',
+    'kolam-dewasa',
+    'kolam-anak',
+    'loket-tiket',
+    'parkir',
+    'outbond',
+    'camp',
+    'gedung-serba-guna',
+]);
 
 const CATEGORY_GLYPHS = {
     pendopo: '<path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5"/>',
@@ -56,6 +118,18 @@ function formatCategoryLabel(category) {
     return CATEGORY_LABELS[category] ?? category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+function getCategoryColor(category) {
+    return CATEGORY_COLORS[category] ?? '#475569';
+}
+
+function getCategoryLabelColor(category) {
+    return CATEGORY_LABEL_TEXT_COLORS[category] ?? '#1e293b';
+}
+
+function rectsIntersect(a, b) {
+    return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+}
+
 class MapSpotLayer {
     constructor({
         viewport,
@@ -67,7 +141,6 @@ class MapSpotLayer {
         origin,
         userPinAssetUrl = null,
         routeEndpoint = '/api/route',
-        spotsEndpoint = '/api/spots',
         reservationsUrl = '/reservations',
         selectedDate = '',
         assetBaseUrl = '',
@@ -81,17 +154,16 @@ class MapSpotLayer {
         this.origin = { ...origin };
         this.userPinAssetUrl = userPinAssetUrl;
         this.routeEndpoint = routeEndpoint;
-        this.spotsEndpoint = spotsEndpoint;
         this.reservationsUrl = reservationsUrl;
         this.selectedDate = selectedDate;
         this.assetBaseUrl = assetBaseUrl.replace(/\/$/, '');
 
         this.selectedSpotId = null;
+        this.hoveredSpotId = null;
         this.highlightedSpotIds = null;
         this.visibleSpotIds = null;
         this.activeRoute = null;
         this.activeRouteController = null;
-        this.dateFetchController = null;
         this.sheetState = 'closed';
         this.activeHalfRatio = 0.46;
         this.chipsHiddenBySheet = false;
@@ -108,7 +180,7 @@ class MapSpotLayer {
         this.#bindUiEvents();
         this.#renderAll();
 
-        this.viewport.onTransformChange(() => this.#syncOverlayPositions());
+        this.viewport.onTransformChange(() => this.updatePinPositions());
     }
 
     resolveAssetUrl(relativePath) {
@@ -126,7 +198,7 @@ class MapSpotLayer {
         this.origin = { x: Number(x), y: Number(y), label };
         this.clearRoute();
         this.#renderUserMarker();
-        this.#syncOverlayPositions();
+        this.updatePinPositions();
 
         if (focus) {
             const targetZoom = Math.max(this.viewport.getState().zoom, 1.45);
@@ -163,6 +235,8 @@ class MapSpotLayer {
                 polygon.style.display = visible ? '' : 'none';
             }
         }
+
+        this.updatePinPositions();
     }
 
     applySearchHighlight(matchedIds) {
@@ -170,11 +244,13 @@ class MapSpotLayer {
             Array.isArray(matchedIds) ? matchedIds.map((id) => Number(id)) : [],
         );
         this.#updateActiveHighlights();
+        this.updatePinPositions();
     }
 
     clearSearchHighlight() {
         this.highlightedSpotIds = null;
         this.#updateActiveHighlights();
+        this.updatePinPositions();
     }
 
     // Computes the unobstructed viewport rectangle free of top HUD, detail panel, and corner controls.
@@ -268,77 +344,6 @@ class MapSpotLayer {
         return { left, right, top, bottom };
     }
 
-    getDetailPanelRect() {
-        if (!this.detailPanel || this.detailPanel.classList.contains('hidden')) {
-            return null;
-        }
-
-        if (this.#isMobileViewport()) {
-            const vh = window.innerHeight;
-            const targetHeight = this.sheetState === 'full'
-                ? Math.round(vh * 0.92)
-                : Math.round(vh * this.activeHalfRatio);
-
-            return {
-                left: 0,
-                right: window.innerWidth,
-                top: vh - targetHeight,
-                bottom: vh,
-                width: window.innerWidth,
-                height: targetHeight,
-            };
-        }
-
-        return this.detailPanel.getBoundingClientRect();
-    }
-
-    async changeDate(nextDate) {
-        const cleaned = (nextDate || '').trim();
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
-            return;
-        }
-
-        if (this.dateFetchController) {
-            this.dateFetchController.abort();
-        }
-        this.dateFetchController = new AbortController();
-
-        if (this.dateFilterInput) {
-            this.dateFilterInput.disabled = true;
-        }
-
-        try {
-            const params = new URLSearchParams({ date: cleaned });
-            const response = await fetch(`${this.spotsEndpoint}?${params.toString()}`, {
-                headers: { Accept: 'application/json' },
-                signal: this.dateFetchController.signal,
-            });
-
-            if (!response.ok) {
-                throw new Error('Gagal memuat ketersediaan spot.');
-            }
-
-            const data = await response.json();
-            this.selectedDate = data.date ?? cleaned;
-
-            const nextUrl = new URL(window.location.href);
-            nextUrl.searchParams.set('date', this.selectedDate);
-            window.history.replaceState(null, '', nextUrl.toString());
-
-            this.#syncReservationLinks();
-            this.updateSpots(data.spots ?? []);
-            window.jantiMapSearch?.setActiveDate(this.selectedDate);
-        } catch (error) {
-            if (error.name !== 'AbortError' && this.dateFilterInput) {
-                this.dateFilterInput.value = this.selectedDate;
-            }
-        } finally {
-            if (this.dateFilterInput) {
-                this.dateFilterInput.disabled = false;
-            }
-        }
-    }
-
     selectSpot(spotId, { focus = false, targetZoom = 1.6 } = {}) {
         const spot = this.spotById.get(spotId);
 
@@ -350,6 +355,7 @@ class MapSpotLayer {
         this.#updateActiveHighlights();
         this.#populateDetailPanel(spot);
         this.#openDetailPanel();
+        this.updatePinPositions();
 
         // Wait one frame after opening so HUD and panel rects reflect the final layout.
         requestAnimationFrame(() => {
@@ -366,6 +372,7 @@ class MapSpotLayer {
     closePanel() {
         this.selectedSpotId = null;
         this.#updateActiveHighlights();
+        this.updatePinPositions();
 
         if (!this.detailPanel) {
             return;
@@ -451,6 +458,151 @@ class MapSpotLayer {
         }
     }
 
+    // Positions teardrop pins at exact tail tips and places non-overlapping side labels by zoom & priority.
+    updatePinPositions() {
+        const vw = this.viewportEl?.clientWidth || window.innerWidth;
+        const vh = this.viewportEl?.clientHeight || window.innerHeight;
+        const { zoom } = this.viewport.getState();
+        const searchActive = this.highlightedSpotIds !== null;
+
+        const occupiedRects = [];
+        const candidates = [];
+
+        if (this.userMarkerEl) {
+            const pos = this.viewport.worldToScreen(this.origin.x, this.origin.y);
+            this.userMarkerEl.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) translate(-50%, -35%)`;
+            occupiedRects.push({
+                left: pos.x - 24,
+                right: pos.x + 24,
+                top: pos.y - 16,
+                bottom: pos.y + 32,
+            });
+        }
+
+        for (const item of this.pinItems) {
+            const pos = this.viewport.worldToScreen(item.x, item.y);
+            item.screenX = pos.x;
+            item.screenY = pos.y;
+            item.el.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) translate(-50%, -100%)`;
+
+            const isHidden = item.el.classList.contains('hidden');
+            if (isHidden) {
+                this.#hideLabel(item);
+
+                continue;
+            }
+
+            if (pos.x >= -PIN_WIDTH && pos.x <= vw + PIN_WIDTH && pos.y >= -PIN_HEIGHT && pos.y <= vh + PIN_HEIGHT) {
+                occupiedRects.push({
+                    left: pos.x - PIN_WIDTH / 2 - 1,
+                    right: pos.x + PIN_WIDTH / 2 + 1,
+                    top: pos.y - PIN_HEIGHT,
+                    bottom: pos.y + 1,
+                });
+            }
+
+            const spot = item.spot;
+            const isSelected = spot.id === this.selectedSpotId;
+            const isHovered = spot.id === this.hoveredSpotId;
+            const isMatched = searchActive && this.highlightedSpotIds.has(spot.id);
+            const isDimmed = searchActive && !isMatched && !isSelected;
+
+            let priority = null;
+            if (isSelected || isHovered) {
+                priority = 1;
+            } else if (isMatched) {
+                priority = 2;
+            } else if (!isDimmed && zoom >= 1.15 && LANDMARK_CATEGORIES.has(spot.category)) {
+                priority = 3;
+            } else if (!isDimmed && zoom >= 1.55) {
+                priority = 4;
+            }
+
+            if (priority !== null) {
+                candidates.push({ item, priority });
+            } else {
+                this.#hideLabel(item);
+            }
+        }
+
+        candidates.sort((a, b) => a.priority - b.priority || a.item.spot.id - b.item.spot.id);
+
+        for (const { item } of candidates) {
+            const x = item.screenX;
+            const cy = item.screenY - PIN_HEAD_OFFSET_Y;
+            const w = item.labelWidth;
+            const halfH = LABEL_HEIGHT / 2;
+
+            const rightRect = {
+                left: x + LABEL_GAP_X,
+                right: x + LABEL_GAP_X + w,
+                top: cy - halfH,
+                bottom: cy + halfH,
+            };
+
+            if (this.#canPlaceLabel(rightRect, occupiedRects, vw, vh)) {
+                this.#showLabel(item, x + LABEL_GAP_X, cy, 'right');
+                occupiedRects.push(this.#padRect(rightRect, LABEL_PADDING));
+
+                continue;
+            }
+
+            const leftRect = {
+                left: x - LABEL_GAP_X - w,
+                right: x - LABEL_GAP_X,
+                top: cy - halfH,
+                bottom: cy + halfH,
+            };
+
+            if (this.#canPlaceLabel(leftRect, occupiedRects, vw, vh)) {
+                this.#showLabel(item, x - LABEL_GAP_X, cy, 'left');
+                occupiedRects.push(this.#padRect(leftRect, LABEL_PADDING));
+
+                continue;
+            }
+
+            this.#hideLabel(item);
+        }
+    }
+
+    #canPlaceLabel(rect, occupiedRects, vw, vh) {
+        if (rect.left < 8 || rect.right > vw - 8 || rect.top < 8 || rect.bottom > vh - 8) {
+            return false;
+        }
+
+        for (const occupied of occupiedRects) {
+            if (rectsIntersect(rect, occupied)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    #padRect(rect, pad) {
+        return {
+            left: rect.left - pad,
+            right: rect.right + pad,
+            top: rect.top - pad,
+            bottom: rect.bottom + pad,
+        };
+    }
+
+    #showLabel(item, anchorX, centerY, side) {
+        const el = item.labelEl;
+        el.dataset.side = side;
+        el.style.textAlign = side === 'left' ? 'right' : 'left';
+        el.style.transform = side === 'left'
+            ? `translate3d(${anchorX}px, ${centerY}px, 0) translate(-100%, -50%)`
+            : `translate3d(${anchorX}px, ${centerY}px, 0) translate(0, -50%)`;
+        el.style.opacity = '1';
+    }
+
+    #hideLabel(item) {
+        item.labelEl.dataset.side = 'hidden';
+        item.labelEl.style.opacity = '0';
+    }
+
     #cacheUiElements() {
         this.detailPanel = document.getElementById('spot-detail-panel');
         this.sheetDragArea = document.getElementById('sheet-drag-area');
@@ -467,8 +619,6 @@ class MapSpotLayer {
         this.btnRouteToSpot = document.getElementById('btn-route-to-spot');
         this.btnSimulateReservation = document.getElementById('btn-simulate-reservation');
         this.btnCloseDetail = document.getElementById('btn-close-detail');
-        this.dateFilterInput = document.getElementById('map-date-filter');
-        this.reservationsPageLink = document.getElementById('link-reservations-page');
 
         this.routeBanner = document.getElementById('route-banner');
         this.routeBannerTitle = document.getElementById('route-banner-title');
@@ -498,10 +648,6 @@ class MapSpotLayer {
             }
         });
 
-        this.dateFilterInput?.addEventListener('change', (event) => {
-            this.changeDate(event.target.value);
-        });
-
         this.#bindMobileBottomSheet();
 
         window.addEventListener('resize', () => {
@@ -513,6 +659,7 @@ class MapSpotLayer {
                 this.#prepareMobileSafeSpace();
                 this.#setMobileSheetState(this.sheetState, false);
             }
+            this.updatePinPositions();
         });
 
         document.addEventListener('keydown', (event) => {
@@ -551,7 +698,7 @@ class MapSpotLayer {
 
         this.#renderUserMarker();
         this.#updateActiveHighlights();
-        this.#syncOverlayPositions();
+        this.updatePinPositions();
     }
 
     #renderPolygonZone(spot) {
@@ -571,7 +718,8 @@ class MapSpotLayer {
     }
 
     #renderSpotPin(spot) {
-        const statusColor = spot.status_meta?.color ?? '#2563eb';
+        const categoryColor = getCategoryColor(spot.category);
+        const statusColor = spot.status_meta?.color ?? '#16a34a';
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -579,17 +727,36 @@ class MapSpotLayer {
         btn.setAttribute('aria-label', `${spot.name} — ${spot.status_meta?.label ?? ''}`);
         btn.className = 'map-pin-item group pointer-events-auto absolute top-0 left-0 z-10 focus:outline-none hover:z-30';
 
-        const badge = document.createElement('span');
-        badge.className = 'pin-badge relative flex h-[34px] w-[34px] items-center justify-center rounded-full border-2 bg-white p-1 shadow-md transition-transform duration-150 group-hover:scale-110';
-        badge.style.borderColor = statusColor;
+        const body = document.createElement('span');
+        body.className = 'pin-teardrop-body relative block h-[40px] w-[32px] group-hover:scale-110';
+
+        const svg = createSvgElement('svg', {
+            viewBox: '0 0 32 40',
+            width: String(PIN_WIDTH),
+            height: String(PIN_HEIGHT),
+            class: 'block overflow-visible',
+        });
+
+        const path = createSvgElement('path', {
+            d: 'M16 1.5C8.544 1.5 2.5 7.544 2.5 15C2.5 24.4 13.6 35.1 15.35 37.9C15.65 38.38 16.35 38.38 16.65 37.9C18.4 35.1 29.5 24.4 29.5 15C29.5 7.544 23.456 1.5 16 1.5Z',
+            fill: categoryColor,
+            stroke: '#94a3b8',
+            'stroke-width': '1.8',
+            class: 'pin-teardrop-shape',
+        });
+
+        svg.appendChild(path);
+
+        const iconHolder = document.createElement('span');
+        iconHolder.className = 'pointer-events-none absolute top-[6px] left-1/2 flex h-[18px] w-[18px] -translate-x-1/2 items-center justify-center';
 
         const img = document.createElement('img');
         img.src = this.resolveAssetUrl(spot.icon_path);
         img.alt = '';
         img.loading = 'lazy';
-        img.className = 'h-5 w-5 object-contain';
+        img.className = 'pin-icon-white h-[17px] w-[17px] object-contain';
 
-        const fallback = this.#createCategoryFallbackIcon(spot.category, statusColor);
+        const fallback = this.#createCategoryFallbackIcon(spot.category);
         fallback.classList.add('hidden');
 
         img.addEventListener('error', () => {
@@ -597,20 +764,37 @@ class MapSpotLayer {
             fallback.classList.remove('hidden');
         });
 
-        badge.append(img, fallback);
+        iconHolder.append(img, fallback);
+        body.append(svg, iconHolder);
 
         if (spot.reservable) {
             const statusDot = document.createElement('span');
-            statusDot.className = 'absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white shadow-sm';
+            statusDot.className = 'pin-status-dot pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 rounded-full border-[1.5px] border-white shadow-sm';
             statusDot.style.backgroundColor = statusColor;
-            badge.appendChild(statusDot);
+            body.appendChild(statusDot);
         }
 
-        const tooltip = document.createElement('span');
-        tooltip.className = 'pin-tooltip pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900/90 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100';
-        tooltip.textContent = spot.name;
+        btn.appendChild(body);
 
-        btn.append(badge, tooltip);
+        const labelEl = document.createElement('span');
+        labelEl.className = 'map-spot-label pointer-events-none absolute top-0 left-0 z-20';
+        labelEl.dataset.spotId = String(spot.id);
+        labelEl.dataset.side = 'hidden';
+        labelEl.style.color = getCategoryLabelColor(spot.category);
+        labelEl.style.opacity = '0';
+        labelEl.textContent = spot.name;
+
+        btn.addEventListener('pointerenter', () => {
+            this.hoveredSpotId = spot.id;
+            this.updatePinPositions();
+        });
+
+        btn.addEventListener('pointerleave', () => {
+            if (this.hoveredSpotId === spot.id) {
+                this.hoveredSpotId = null;
+                this.updatePinPositions();
+            }
+        });
 
         btn.addEventListener('click', (event) => {
             if (this.viewport.wasRecentlyDragged() || this.#isCoordinateModeActive()) {
@@ -620,24 +804,35 @@ class MapSpotLayer {
             this.selectSpot(spot.id);
         });
 
-        this.pinsOverlay.appendChild(btn);
+        this.pinsOverlay.append(btn, labelEl);
         this.pinButtonBySpotId.set(spot.id, btn);
-        this.pinItems.push({ el: btn, x: spot.coordinate.x, y: spot.coordinate.y });
+
+        const measuredWidth = labelEl.offsetWidth || Math.ceil(spot.name.length * 6.8 + 6);
+        this.pinItems.push({
+            spot,
+            el: btn,
+            labelEl,
+            shapeEl: path,
+            bodyEl: body,
+            labelWidth: measuredWidth,
+            x: spot.coordinate.x,
+            y: spot.coordinate.y,
+            screenX: 0,
+            screenY: 0,
+        });
     }
 
-    #createCategoryFallbackIcon(category, color) {
+    #createCategoryFallbackIcon(category) {
         const wrapper = document.createElement('span');
-        wrapper.className = 'flex h-4 w-4 items-center justify-center';
-        wrapper.style.color = color;
+        wrapper.className = 'flex h-4 w-4 items-center justify-center text-white';
 
         const glyph = CATEGORY_GLYPHS[category];
 
         if (glyph) {
-            wrapper.innerHTML = `<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${glyph}</svg>`;
+            wrapper.innerHTML = `<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${glyph}</svg>`;
         } else {
-            const initials = category.slice(0, 2).toUpperCase();
-            wrapper.className = 'text-[10px] font-bold leading-none';
-            wrapper.textContent = initials;
+            wrapper.className = 'text-[9px] font-bold leading-none text-white';
+            wrapper.textContent = category.slice(0, 2).toUpperCase();
         }
 
         return wrapper;
@@ -681,40 +876,28 @@ class MapSpotLayer {
         this.userMarkerEl = wrapper;
     }
 
-    #syncOverlayPositions() {
-        for (const item of this.pinItems) {
-            const pos = this.viewport.worldToScreen(item.x, item.y);
-            item.el.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) translate(-50%, -50%)`;
-        }
-
-        if (this.userMarkerEl) {
-            const pos = this.viewport.worldToScreen(this.origin.x, this.origin.y);
-            this.userMarkerEl.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) translate(-50%, -35%)`;
-        }
-    }
-
     #applyPolygonVisualState(spotId, polygon) {
         const isSelected = spotId === this.selectedSpotId;
         const searchActive = this.highlightedSpotIds !== null;
         const isMatched = searchActive && this.highlightedSpotIds.has(spotId);
 
         if (isSelected) {
-            polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.46)');
+            polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.44)');
             polygon.setAttribute('stroke', '#b45309');
             polygon.setAttribute('stroke-width', '3.5');
             polygon.style.opacity = '1';
         } else if (isMatched) {
-            polygon.setAttribute('fill', 'rgba(245, 158, 11, 0.42)');
+            polygon.setAttribute('fill', 'rgba(245, 158, 11, 0.40)');
             polygon.setAttribute('stroke', '#b45309');
             polygon.setAttribute('stroke-width', '3.5');
             polygon.style.opacity = '1';
         } else if (searchActive) {
-            polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.24)');
+            polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.22)');
             polygon.setAttribute('stroke', '#d97706');
             polygon.setAttribute('stroke-width', '2.5');
             polygon.style.opacity = '0.25';
         } else {
-            polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.24)');
+            polygon.setAttribute('fill', 'rgba(217, 119, 6, 0.22)');
             polygon.setAttribute('stroke', '#d97706');
             polygon.setAttribute('stroke-width', '2.5');
             polygon.style.opacity = '1';
@@ -728,31 +911,33 @@ class MapSpotLayer {
             this.#applyPolygonVisualState(spotId, polygon);
         }
 
-        for (const [spotId, btn] of this.pinButtonBySpotId.entries()) {
+        for (const item of this.pinItems) {
+            const spotId = item.spot.id;
             const isSelected = spotId === this.selectedSpotId;
             const isMatched = searchActive && this.highlightedSpotIds.has(spotId);
             const isDimmed = searchActive && !isMatched && !isSelected;
 
-            btn.classList.toggle('z-30', isSelected);
-            btn.classList.toggle('z-20', !isSelected && isMatched);
-            btn.classList.toggle('z-10', !isSelected && !isMatched && !isDimmed);
-            btn.classList.toggle('z-0', isDimmed);
-            btn.style.opacity = isDimmed ? '0.25' : '1';
+            item.el.classList.toggle('z-30', isSelected);
+            item.el.classList.toggle('z-20', !isSelected && isMatched);
+            item.el.classList.toggle('z-10', !isSelected && !isMatched && !isDimmed);
+            item.el.classList.toggle('z-0', isDimmed);
+            item.el.style.opacity = isDimmed ? '0.25' : '1';
 
-            const badge = btn.querySelector('.pin-badge');
-            const tooltip = btn.querySelector('.pin-tooltip');
-
-            if (badge) {
-                badge.classList.toggle('scale-125', isSelected);
-                badge.classList.toggle('scale-110', !isSelected && isMatched);
-                badge.classList.toggle('ring-4', isSelected || isMatched);
-                badge.classList.toggle('ring-blue-400/50', isSelected);
-                badge.classList.toggle('ring-emerald-400/75', !isSelected && isMatched);
-            }
-
-            if (tooltip) {
-                tooltip.classList.toggle('opacity-100', isSelected);
-                tooltip.classList.toggle('opacity-0', !isSelected);
+            if (isSelected) {
+                item.shapeEl.setAttribute('stroke', '#ffffff');
+                item.shapeEl.setAttribute('stroke-width', '2.4');
+                item.bodyEl.style.transform = 'scale(1.18)';
+                item.bodyEl.style.filter = 'drop-shadow(0 0 6px rgba(37, 99, 235, 0.7)) drop-shadow(0 3px 6px rgba(15, 23, 42, 0.35))';
+            } else if (isMatched) {
+                item.shapeEl.setAttribute('stroke', '#ffffff');
+                item.shapeEl.setAttribute('stroke-width', '2.2');
+                item.bodyEl.style.transform = 'scale(1.1)';
+                item.bodyEl.style.filter = 'drop-shadow(0 0 6px rgba(16, 185, 129, 0.8)) drop-shadow(0 2px 5px rgba(15, 23, 42, 0.3))';
+            } else {
+                item.shapeEl.setAttribute('stroke', '#94a3b8');
+                item.shapeEl.setAttribute('stroke-width', '1.8');
+                item.bodyEl.style.transform = '';
+                item.bodyEl.style.filter = '';
             }
         }
     }
@@ -994,12 +1179,6 @@ class MapSpotLayer {
         this.#setDetailError(null);
         this.#updateDetailReservationLink(spot);
         this.#renderPhotoGallery(spot);
-    }
-
-    #syncReservationLinks() {
-        if (this.reservationsPageLink) {
-            this.reservationsPageLink.href = `${this.reservationsUrl}?date=${encodeURIComponent(this.selectedDate)}`;
-        }
     }
 
     #updateDetailReservationLink(spot) {
@@ -1251,10 +1430,9 @@ document.addEventListener('DOMContentLoaded', () => {
         routeLayer: document.getElementById('map-route-layer'),
         pinsOverlay: document.getElementById('map-pins-overlay'),
         spots: payload.spots ?? [],
-        origin: payload.defaultOrigin ?? { x: 500, y: 620, label: 'Loket Tiket Masuk' },
+        origin: payload.defaultOrigin ?? { x: 668, y: 558, label: 'Loket Tiket Masuk' },
         userPinAssetUrl: payload.userPinAssetUrl ?? null,
         routeEndpoint: payload.routeEndpoint ?? '/api/route',
-        spotsEndpoint: payload.spotsEndpoint ?? '/api/spots',
         reservationsUrl: payload.reservationsUrl ?? '/reservations',
         selectedDate: payload.selectedDate ?? '',
         assetBaseUrl: payload.assetBaseUrl ?? '',

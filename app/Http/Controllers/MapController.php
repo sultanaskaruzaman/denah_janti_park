@@ -21,11 +21,11 @@ class MapController extends Controller
 {
     public function index(Request $request, QrLocationMatcher $matcher): View
     {
-        $date = $this->resolveTargetDate($request->query('date'));
+        $today = now()->toDateString();
 
         $spotsPayload = Spot::with(['photos', 'reservations'])
             ->get()
-            ->map(static fn (Spot $spot): array => SpotFactory::fromModel($spot, $date)->toMapPayload())
+            ->map(static fn (Spot $spot): array => SpotFactory::fromModel($spot, $today)->toMapPayload())
             ->values()
             ->all();
 
@@ -76,7 +76,7 @@ class MapController extends Controller
             'userPinAssetUrl' => $this->resolvePublicAsset('assets/icons/user-pin'),
             'canvasWidth' => Coordinate::MAX_X,
             'canvasHeight' => Coordinate::MAX_Y,
-            'selectedDate' => $date,
+            'selectedDate' => $today,
             'spotsPayload' => $spotsPayload,
             'defaultOrigin' => $defaultOrigin,
             'activeCheckpoint' => $activeCheckpoint,
@@ -128,11 +128,11 @@ class MapController extends Controller
     public function search(Request $request): JsonResponse
     {
         $query = trim((string) $request->query('q', ''));
-        $date = $this->resolveTargetDate($request->query('date'));
+        $today = now()->toDateString();
 
         $domainSpots = Spot::with(['photos', 'reservations'])
             ->get()
-            ->map(static fn (Spot $spot): AbstractSpot => SpotFactory::fromModel($spot, $date))
+            ->map(static fn (Spot $spot): AbstractSpot => SpotFactory::fromModel($spot, $today))
             ->values()
             ->all();
 

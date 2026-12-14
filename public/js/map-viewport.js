@@ -680,7 +680,54 @@ document.addEventListener('DOMContentLoaded', () => {
         mapViewport.setRotation(Number(event.target.value), false);
     });
 
+    const menuBtn = document.getElementById('btn-map-menu');
+    const menuPopover = document.getElementById('map-menu-popover');
+
+    const closeMenu = () => {
+        if (!menuPopover || menuPopover.classList.contains('hidden')) {
+            return;
+        }
+        menuPopover.classList.add('hidden');
+        menuBtn?.setAttribute('aria-expanded', 'false');
+    };
+
+    const toggleMenu = () => {
+        if (!menuPopover) {
+            return;
+        }
+        const willOpen = menuPopover.classList.contains('hidden');
+        menuPopover.classList.toggle('hidden', !willOpen);
+        menuBtn?.setAttribute('aria-expanded', String(willOpen));
+
+        if (willOpen) {
+            window.jantiMapSearch?.closeDropdown();
+        }
+    };
+
+    menuBtn?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        toggleMenu();
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!menuPopover || menuPopover.classList.contains('hidden')) {
+            return;
+        }
+        if (!menuPopover.contains(event.target) && !menuBtn?.contains(event.target)) {
+            closeMenu();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && menuPopover && !menuPopover.classList.contains('hidden')) {
+            event.stopImmediatePropagation();
+            closeMenu();
+        }
+    });
+
     const coordToggleBtn = document.getElementById('btn-coord-mode');
+    const coordModePill = document.getElementById('coord-mode-pill');
+    const coordOffBtn = document.getElementById('btn-coord-off');
     const coordReadout = document.getElementById('coord-readout');
     const coordXyEl = document.getElementById('coord-xy');
     const coordToast = document.getElementById('coord-copied-toast');
@@ -692,11 +739,15 @@ document.addEventListener('DOMContentLoaded', () => {
         coordModeEnabled = enabled;
         viewportEl.dataset.coordMode = enabled ? 'on' : 'off';
         coordToggleBtn?.setAttribute('aria-pressed', String(enabled));
-        coordToggleBtn?.classList.toggle('bg-emerald-600', enabled);
-        coordToggleBtn?.classList.toggle('text-white', enabled);
-        coordToggleBtn?.classList.toggle('border-emerald-700', enabled);
-        coordToggleBtn?.classList.toggle('bg-white/90', !enabled);
-        coordToggleBtn?.classList.toggle('text-slate-700', !enabled);
+        coordToggleBtn?.setAttribute('aria-checked', String(enabled));
+
+        if (coordModePill) {
+            coordModePill.textContent = enabled ? 'ON' : 'OFF';
+            coordModePill.classList.toggle('bg-emerald-600', enabled);
+            coordModePill.classList.toggle('text-white', enabled);
+            coordModePill.classList.toggle('bg-slate-200', !enabled);
+            coordModePill.classList.toggle('text-slate-600', !enabled);
+        }
 
         viewportEl.classList.toggle('cursor-crosshair', enabled);
         viewportEl.classList.toggle('cursor-grab', !enabled);
@@ -705,7 +756,12 @@ document.addEventListener('DOMContentLoaded', () => {
         coordReadout?.classList.toggle('flex', enabled);
     };
 
-    coordToggleBtn?.addEventListener('click', () => setCoordMode(!coordModeEnabled));
+    coordToggleBtn?.addEventListener('click', () => {
+        setCoordMode(!coordModeEnabled);
+        closeMenu();
+    });
+
+    coordOffBtn?.addEventListener('click', () => setCoordMode(false));
 
     const formatWorldCoord = (clientX, clientY) => {
         const world = mapViewport.screenToWorld(clientX, clientY);

@@ -28,13 +28,11 @@ class MapSearchController {
         viewport,
         spotLayer,
         searchEndpoint = '/api/spots/search',
-        activeDate = null,
         debounceMs = 250,
     }) {
         this.viewport = viewport;
         this.spotLayer = spotLayer;
         this.searchEndpoint = searchEndpoint;
-        this.activeDate = activeDate;
         this.debounceMs = debounceMs;
 
         this.debounceTimer = null;
@@ -44,15 +42,6 @@ class MapSearchController {
 
         this.#cacheElements();
         this.#bindEvents();
-    }
-
-    setActiveDate(date) {
-        this.activeDate = date;
-        const current = this.inputEl?.value.trim() ?? '';
-
-        if (current !== '') {
-            this.executeSearch(current);
-        }
     }
 
     clearSearch() {
@@ -74,6 +63,8 @@ class MapSearchController {
         if (!this.dropdownEl) {
             return;
         }
+        document.getElementById('map-menu-popover')?.classList.add('hidden');
+        document.getElementById('btn-map-menu')?.setAttribute('aria-expanded', 'false');
         this.dropdownEl.classList.remove('hidden');
         this.inputEl?.setAttribute('aria-expanded', 'true');
     }
@@ -105,9 +96,6 @@ class MapSearchController {
         this.#setLoading(true);
 
         const params = new URLSearchParams({ q: query });
-        if (this.activeDate) {
-            params.set('date', this.activeDate);
-        }
 
         try {
             const response = await fetch(`${this.searchEndpoint}?${params.toString()}`, {
@@ -323,9 +311,9 @@ class MapSearchController {
             btn.classList.toggle('text-white', isActive);
             btn.classList.toggle('border-emerald-700', isActive);
             btn.classList.toggle('shadow-md', isActive);
-            btn.classList.toggle('bg-white/90', !isActive);
+            btn.classList.toggle('bg-white/95', !isActive);
             btn.classList.toggle('text-slate-700', !isActive);
-            btn.classList.toggle('border-emerald-950/10', !isActive);
+            btn.classList.toggle('border-slate-200/90', !isActive);
         }
     }
 
@@ -370,6 +358,5 @@ document.addEventListener('DOMContentLoaded', () => {
         viewport,
         spotLayer,
         searchEndpoint: payload.searchEndpoint ?? '/api/spots/search',
-        activeDate: payload.selectedDate ?? payload.activeDate ?? null,
     });
 });

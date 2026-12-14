@@ -74,6 +74,36 @@
             will-change: transform;
         }
 
+        .pin-teardrop-body {
+            transform-origin: 50% 100%;
+            filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.28));
+            transition: transform 150ms ease, filter 150ms ease;
+        }
+
+        .pin-icon-white {
+            filter: brightness(0) invert(1);
+        }
+
+        [data-search-chip][aria-pressed="true"] .chip-icon {
+            filter: brightness(0) invert(1);
+        }
+
+        .map-spot-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            line-height: 1.15;
+            white-space: nowrap;
+            letter-spacing: -0.01em;
+            text-shadow:
+                -1.5px -1.5px 0 #ffffff,
+                 1.5px -1.5px 0 #ffffff,
+                -1.5px  1.5px 0 #ffffff,
+                 1.5px  1.5px 0 #ffffff,
+                 0      0     4px rgba(255, 255, 255, 0.95);
+            transition: opacity 140ms ease;
+            will-change: transform;
+        }
+
         #visitor-origin-marker {
             will-change: transform;
         }
@@ -282,7 +312,7 @@
         <div
             id="route-banner"
             data-map-hud="top"
-            class="pointer-events-auto fixed top-[10.5rem] left-1/2 z-20 hidden w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-white/95 px-4 py-2.5 shadow-xl backdrop-blur-md md:top-4 md:right-20 md:left-auto md:w-auto md:translate-x-0"
+            class="pointer-events-auto fixed top-[6.75rem] left-1/2 z-20 hidden w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-white/95 px-4 py-2.5 shadow-xl backdrop-blur-md md:top-[4.75rem] md:right-20 md:left-auto md:w-auto md:translate-x-0"
         >
             <div class="flex min-w-0 items-center gap-2.5">
                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
@@ -308,7 +338,7 @@
             id="spot-detail-panel"
             aria-hidden="true"
             data-sheet-state="closed"
-            class="sheet-snapping pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden flex-col overflow-hidden rounded-t-3xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-[8.75rem] md:bottom-16 md:left-4 md:max-h-none md:w-[360px] md:rounded-2xl lg:top-[7.5rem]"
+            class="sheet-snapping pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden flex-col overflow-hidden rounded-t-3xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-[4.75rem] md:bottom-4 md:left-4 md:max-h-none md:w-[360px] md:rounded-2xl"
         >
             <div
                 id="sheet-drag-area"
@@ -510,137 +540,190 @@
             <p id="photo-lightbox-caption" class="max-w-lg text-center text-sm font-medium text-white/90"></p>
         </div>
 
-        <div class="pointer-events-none fixed top-3 left-3 right-[4.25rem] z-30 flex flex-col gap-2 sm:top-4 sm:left-4 md:right-20 lg:max-w-[1140px]">
-            <div class="flex flex-wrap items-center gap-2">
-                <header data-map-hud="top" class="pointer-events-auto flex w-fit items-center gap-2.5 rounded-2xl border border-emerald-950/10 bg-white/90 px-3.5 py-2 shadow-lg backdrop-blur-md">
-                    @if ($logoAssetUrl)
-                        <img
-                            src="{{ $logoAssetUrl }}"
-                            alt="Logo Janti Park Klaten"
-                            class="h-8 w-auto max-w-[130px] object-contain"
-                        />
-                        <div class="hidden sm:block border-l border-slate-200 pl-2.5">
-                            <h1 class="text-xs font-semibold leading-tight text-slate-900">Denah Interaktif Janti Park</h1>
-                            <p class="text-[11px] text-slate-500">Klaten, Jawa Tengah</p>
-                        </div>
-                    @else
-                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l5.447 2.724A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h1 class="text-xs font-semibold leading-tight text-slate-900 sm:text-sm">Denah Interaktif Janti Park</h1>
-                            <p class="hidden text-[11px] text-slate-500 sm:block">Klaten, Jawa Tengah</p>
-                        </div>
-                    @endif
-                </header>
+        @php
+            $quickChips = [
+                ['label' => 'Pendopo', 'icon' => 'pendopo.svg'],
+                ['label' => 'Lesehan', 'icon' => 'lesehan.svg'],
+                ['label' => 'Gazebo', 'icon' => 'gazebo.svg'],
+                ['label' => 'Toilet', 'icon' => 'toilet.svg'],
+                ['label' => 'Masjid', 'icon' => 'masjid.svg'],
+                ['label' => 'Warung', 'icon' => 'warung.svg'],
+                ['label' => 'Kolam', 'icon' => 'kolam-dewasa.svg'],
+            ];
+        @endphp
 
-                <div id="map-search-container" class="pointer-events-auto relative w-full md:w-[300px] lg:w-[340px]">
-                    <div data-map-hud="top" class="flex items-center gap-2 rounded-2xl border border-emerald-950/10 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-md focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
-                        <svg class="h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <circle cx="11" cy="11" r="7" />
-                            <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
-                        </svg>
-                        <input
-                            id="map-search-input"
-                            type="text"
-                            autocomplete="off"
-                            aria-label="Cari lokasi di Janti Park"
-                            aria-expanded="false"
-                            aria-controls="map-search-dropdown"
-                            placeholder="Cari spot, wc, musholla, pendopo, gazebo..."
-                            class="w-full min-w-0 bg-transparent text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none sm:text-sm"
-                        />
-                        <svg
-                            id="search-loading-spinner"
-                            class="hidden h-4 w-4 shrink-0 animate-spin text-emerald-600"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                        >
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                            <path class="opacity-85" fill="currentColor" d="M4 12a8 8 0 018-8V1a11 11 0 00-11 11h3z" />
-                        </svg>
-                        <button
-                            id="btn-search-clear"
-                            type="button"
-                            aria-label="Hapus pencarian"
-                            class="hidden h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
-                        >
-                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
+        <div class="pointer-events-none fixed top-3 left-3 right-[4.25rem] z-30 flex flex-col gap-2 md:top-4 md:left-4 md:right-20 md:flex-row md:items-center md:gap-2.5">
+            <div id="map-search-container" class="pointer-events-auto relative w-full shrink-0 md:w-[330px] lg:w-[370px]">
+                <div
+                    data-map-hud="top"
+                    class="flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 py-1.5 pr-1.5 pl-2.5 shadow-lg backdrop-blur-md focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20"
+                >
+                    <div class="flex h-8 w-8 shrink-0 items-center justify-center">
+                        @if ($logoAssetUrl)
+                            <img
+                                src="{{ $logoAssetUrl }}"
+                                alt="Janti Park"
+                                class="h-7 w-7 object-contain"
+                            />
+                        @else
+                            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z" />
+                                </svg>
+                            </span>
+                        @endif
                     </div>
 
-                    <div
-                        id="map-search-dropdown"
-                        class="absolute inset-x-0 top-full z-50 mt-2 hidden overflow-hidden rounded-2xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md"
-                    >
-                        <div class="border-b border-slate-100 px-3.5 py-2 text-[11px] font-semibold text-slate-400">
-                            <span id="map-search-count">Hasil pencarian</span>
-                        </div>
-                        <div id="map-search-results" class="max-h-64 divide-y divide-slate-100 overflow-y-auto"></div>
-                        <div id="map-search-empty" class="hidden px-4 py-5 text-center">
-                            <p class="text-xs font-semibold text-slate-700">Spot tidak ditemukan</p>
-                            <p class="mt-1 text-[11px] text-slate-500">
-                                Coba kata kunci: pendopo, lesehan, gazebo, wc, musholla, warung, atau kolam.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="map-toolbar-actions" data-map-hud="top" class="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border border-emerald-950/10 bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
-                    <label for="map-date-filter" class="sr-only">Tanggal ketersediaan</label>
                     <input
-                        id="map-date-filter"
-                        type="date"
-                        value="{{ $selectedDate }}"
-                        title="Cek ketersediaan Pendopo & Lesehan per tanggal"
-                        class="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                        id="map-search-input"
+                        type="text"
+                        autocomplete="off"
+                        aria-label="Cari di Janti Park"
+                        aria-expanded="false"
+                        aria-controls="map-search-dropdown"
+                        placeholder="Cari di Janti Park..."
+                        class="w-full min-w-0 bg-transparent text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none sm:text-sm"
                     />
-                    <a
-                        id="link-reservations-page"
-                        href="{{ route('reservations.index', ['date' => $selectedDate]) }}"
-                        class="whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95"
+
+                    <svg
+                        id="search-loading-spinner"
+                        class="hidden h-4 w-4 shrink-0 animate-spin text-emerald-600"
+                        viewBox="0 0 24 24"
+                        fill="none"
                     >
-                        Simulasi Reservasi
-                    </a>
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-85" fill="currentColor" d="M4 12a8 8 0 018-8V1a11 11 0 00-11 11h3z" />
+                    </svg>
+
+                    <button
+                        id="btn-search-clear"
+                        type="button"
+                        aria-label="Hapus pencarian"
+                        class="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                    >
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+
                     <button
                         id="btn-open-qr-modal"
                         type="button"
-                        class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-95"
+                        title="Scan QR Lokasi"
+                        aria-label="Scan QR Lokasi"
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 active:scale-95"
                     >
-                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                            <rect x="3" y="3" width="7" height="7" rx="1.2" />
+                            <rect x="14" y="3" width="7" height="7" rx="1.2" />
+                            <rect x="3" y="14" width="7" height="7" rx="1.2" />
+                            <path stroke-linecap="round" d="M14 14h3v3h-3zM20 14v3M14 20h6" />
+                        </svg>
+                    </button>
+
+                    <span class="h-5 w-px shrink-0 bg-slate-200"></span>
+
+                    <button
+                        id="btn-map-menu"
+                        type="button"
+                        title="Menu"
+                        aria-label="Buka menu"
+                        aria-expanded="false"
+                        aria-controls="map-menu-popover"
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100 active:scale-95"
+                    >
+                        <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div
+                    id="map-search-dropdown"
+                    class="absolute inset-x-0 top-full z-50 mt-2 hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-2xl backdrop-blur-md"
+                >
+                    <div class="border-b border-slate-100 px-3.5 py-2 text-[11px] font-semibold text-slate-400">
+                        <span id="map-search-count">Hasil pencarian</span>
+                    </div>
+                    <div id="map-search-results" class="max-h-64 divide-y divide-slate-100 overflow-y-auto"></div>
+                    <div id="map-search-empty" class="hidden px-4 py-5 text-center">
+                        <p class="text-xs font-semibold text-slate-700">Spot tidak ditemukan</p>
+                        <p class="mt-1 text-[11px] text-slate-500">
+                            Coba kata kunci: pendopo, lesehan, gazebo, wc, musholla, warung, atau kolam.
+                        </p>
+                    </div>
+                </div>
+
+                <div
+                    id="map-menu-popover"
+                    class="absolute right-0 top-full z-50 mt-2 hidden w-60 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-2xl backdrop-blur-md"
+                >
+                    <a
+                        href="{{ route('reservations.index') }}"
+                        class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-800"
+                    >
+                        <svg class="h-4 w-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" />
+                            <path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18" />
+                        </svg>
+                        <span>Simulasi Reservasi</span>
+                    </a>
+                    <a
+                        href="{{ route('qr.index') }}"
+                        class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-800"
+                    >
+                        <svg class="h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <rect x="3" y="3" width="7" height="7" rx="1" />
                             <rect x="14" y="3" width="7" height="7" rx="1" />
                             <rect x="3" y="14" width="7" height="7" rx="1" />
                             <path stroke-linecap="round" d="M14 14h3v3h-3zM20 14v3M14 20h6" />
                         </svg>
-                        <span>Scan QR</span>
-                    </button>
-                    <a
-                        href="{{ route('qr.index') }}"
-                        class="whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-                    >
-                        Daftar QR
+                        <span>Daftar &amp; Cetak QR</span>
                     </a>
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <button
+                        id="btn-coord-mode"
+                        type="button"
+                        role="switch"
+                        aria-checked="false"
+                        aria-pressed="false"
+                        class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                    >
+                        <span class="flex items-center gap-2.5">
+                            <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3" />
+                                <path stroke-linecap="round" d="M12 2v4m0 12v4M2 12h4m12 0h4" />
+                            </svg>
+                            <span>Mode Koordinat</span>
+                        </span>
+                        <span
+                            id="coord-mode-pill"
+                            class="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600"
+                        >
+                            OFF
+                        </span>
+                    </button>
                 </div>
             </div>
 
             <div
                 id="search-chips-bar"
                 data-map-hud="top"
-                class="no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto pb-0.5"
+                class="no-scrollbar pointer-events-auto flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5"
             >
-                @foreach (['Pendopo', 'Lesehan', 'Gazebo', 'Toilet', 'Masjid', 'Warung', 'Kolam'] as $chip)
+                @foreach ($quickChips as $chip)
                     <button
                         type="button"
-                        data-search-chip="{{ $chip }}"
+                        data-search-chip="{{ $chip['label'] }}"
                         aria-pressed="false"
-                        class="shrink-0 rounded-full border border-emerald-950/10 bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-md transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800"
+                        class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-md backdrop-blur-md transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800"
                     >
-                        {{ $chip }}
+                        <img
+                            src="{{ asset('assets/icons/' . $chip['icon']) }}"
+                            alt=""
+                            class="chip-icon h-4 w-4 shrink-0 object-contain"
+                        />
+                        <span>{{ $chip['label'] }}</span>
                     </button>
                 @endforeach
             </div>
@@ -747,34 +830,28 @@
             </div>
         </aside>
 
-        <div id="map-coord-hud" data-map-hud="bottom-bar" class="pointer-events-auto fixed bottom-4 left-4 z-20 flex flex-col items-start gap-2">
+        <div id="map-coord-hud" class="pointer-events-none fixed bottom-4 left-4 z-20 flex flex-col items-start gap-2">
             <div
                 id="coord-copied-toast"
                 class="hidden rounded-xl bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-lg"
             ></div>
 
-            <div class="flex items-center gap-2">
+            <div
+                id="coord-readout"
+                data-map-hud="bottom-bar"
+                class="pointer-events-auto hidden items-center gap-2 rounded-full border border-emerald-200 bg-white/95 px-3.5 py-2 text-xs shadow-lg backdrop-blur-md"
+            >
+                <span class="font-semibold text-slate-400">XY:</span>
+                <span id="coord-xy" class="font-mono font-semibold tabular-nums text-emerald-700">0, 0</span>
+                <span class="hidden sm:inline text-[11px] text-slate-400">&bull; klik salin</span>
                 <button
-                    id="btn-coord-mode"
+                    id="btn-coord-off"
                     type="button"
-                    aria-pressed="false"
-                    class="flex items-center gap-1.5 rounded-xl border border-emerald-950/10 bg-white/90 px-3 py-2 text-xs font-semibold text-slate-700 shadow-lg backdrop-blur-md transition hover:bg-white"
+                    aria-label="Matikan mode koordinat"
+                    class="ml-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
                 >
-                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="3" />
-                        <path stroke-linecap="round" d="M12 2v4m0 12v4M2 12h4m12 0h4" />
-                    </svg>
-                    <span>Koordinat</span>
+                    &times;
                 </button>
-
-                <div
-                    id="coord-readout"
-                    class="hidden items-center gap-1.5 rounded-xl border border-emerald-950/10 bg-white/95 px-3 py-2 text-xs shadow-lg backdrop-blur-md"
-                >
-                    <span class="text-slate-400">XY:</span>
-                    <span id="coord-xy" class="font-mono font-semibold tabular-nums text-emerald-700">0, 0</span>
-                    <span class="hidden sm:inline text-[11px] text-slate-400">• klik salin</span>
-                </div>
             </div>
         </div>
     </main>
@@ -786,7 +863,6 @@
             'activeCheckpoint' => $activeCheckpoint,
             'userPinAssetUrl' => $userPinAssetUrl,
             'routeEndpoint' => route('map.route'),
-            'spotsEndpoint' => route('map.spots'),
             'searchEndpoint' => route('map.search'),
             'qrResolveEndpoint' => route('qr.resolve'),
             'reservationsUrl' => route('reservations.index'),
