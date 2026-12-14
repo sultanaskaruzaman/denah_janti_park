@@ -161,6 +161,78 @@ class MapViewport {
         });
     }
 
+    // Smoothly fits all given world coordinates inside safeRect, accounting for current map rotation.
+    fitCoordinates(points, safeRect = null) {
+        if (!Array.isArray(points) || points.length === 0) {
+            return false;
+        }
+
+        const valid = points.filter((p) => p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)));
+        if (valid.length === 0) {
+            return false;
+        }
+
+        const rect = this.#normalizeSafeRect(safeRect);
+
+        if (valid.length === 1) {
+            this.focusOn(valid[0].x, valid[0].y, Math.max(this.zoom, 1.5), rect);
+
+            return true;
+        }
+
+        const rad = (this.rotation * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+
+        let minU = Infinity;
+        let maxU = -Infinity;
+        let minV = Infinity;
+        let maxV = -Infinity;
+
+        for (const p of valid) {
+            const x = Number(p.x);
+            const y = Number(p.y);
+            const u = x * cos - y * sin;
+            const v = x * sin + y * cos;
+
+            if (u < minU) minU = u;
+            if (u > maxU) maxU = u;
+            if (v < minV) minV = v;
+            if (v > maxV) maxV = v;
+        }
+
+        const spanU = Math.max(1, maxU - minU);
+        const spanV = Math.max(1, maxV - minV);
+        const midU = (minU + maxU) / 2;
+        const midV = (minV + maxV) / 2;
+
+        const worldCenterX = midU * cos + midV * sin;
+        const worldCenterY = -midU * sin + midV * cos;
+
+        const safeW = rect.right - rect.left;
+        const safeH = rect.bottom - rect.top;
+        const padX = Math.min(48, safeW * 0.14);
+        const padY = Math.min(54, safeH * 0.18);
+        const availW = Math.max(60, safeW - padX * 2);
+        const availH = Math.max(60, safeH - padY * 2);
+
+        const targetScale = Math.min(availW / spanU, availH / spanV);
+        const targetZoom = this.#clampZoom(Math.min(targetScale / this.baseScale, 2.2));
+
+        this.#animateTo({
+            zoom: targetZoom,
+            rotation: this.rotation,
+            worldCenter: { x: worldCenterX, y: worldCenterY },
+            targetScreen: {
+                x: (rect.left + rect.right) / 2,
+                y: (rect.top + rect.bottom) / 2,
+            },
+            duration: 300,
+        });
+
+        return true;
+    }
+
     ensureVisibleInSafeRect(worldX, worldY, safeRect) {
         const rect = this.#normalizeSafeRect(safeRect);
         const screen = this.worldToScreen(Number(worldX), Number(worldY));
@@ -743,10 +815,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (coordModePill) {
             coordModePill.textContent = enabled ? 'ON' : 'OFF';
-            coordModePill.classList.toggle('bg-emerald-600', enabled);
+            coordModePill.classList.toggle('bg-[#0284C7]', enabled);
+            coordModePill.classList.toggle('dark:bg-[#38BDF8]', enabled);
             coordModePill.classList.toggle('text-white', enabled);
+            coordModePill.classList.toggle('dark:text-[#082F49]', enabled);
             coordModePill.classList.toggle('bg-slate-200', !enabled);
-            coordModePill.classList.toggle('text-slate-600', !enabled);
+            coordModePill.classList.toggle('dark:bg-white/15', !enabled);
+            coordModePill.classList.toggle('text-[#6E6E73]', !enabled);
+            coordModePill.classList.toggle('dark:text-[#98989D]', !enabled);
         }
 
         viewportEl.classList.toggle('cursor-crosshair', enabled);
@@ -779,8 +855,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const { x, y, inside } = formatWorldCoord(event.clientX, event.clientY);
         coordXyEl.textContent = `${x}, ${y}`;
-        coordXyEl.classList.toggle('text-amber-600', !inside);
-        coordXyEl.classList.toggle('text-emerald-700', inside);
+        coordXyEl.classList.toggle('text-amber-500', !inside);
+        coordXyEl.classList.toggle('text-[#0284C7]', inside);
+        coordXyEl.classList.toggle('dark:text-[#38BDF8]', inside);
     });
 
     viewportEl.addEventListener('click', async (event) => {

@@ -9,13 +9,59 @@
         @vite(['resources/css/app.css'])
     @else
         <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+            tailwind.config = { darkMode: 'media' };
+        </script>
     @endif
 
     <style>
+        :root {
+            --jp-accent: #0284C7;
+            --jp-accent-hover: #0369A1;
+            --jp-yellow: #FACC15;
+            --jp-canvas-bg: #F2F2F7;
+            --jp-text-primary: #1D1D1F;
+            --jp-text-secondary: #6E6E73;
+            --jp-glass-bg: rgba(255, 255, 255, 0.78);
+            --jp-glass-border: rgba(15, 23, 42, 0.08);
+            --jp-glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.10);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --jp-accent: #38BDF8;
+                --jp-accent-hover: #0EA5E9;
+                --jp-canvas-bg: #0D0F12;
+                --jp-text-primary: #F5F5F7;
+                --jp-text-secondary: #98989D;
+                --jp-glass-bg: rgba(28, 28, 30, 0.78);
+                --jp-glass-border: rgba(255, 255, 255, 0.12);
+                --jp-glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+            }
+        }
+
+        .glass-surface {
+            background: var(--jp-glass-bg);
+            backdrop-filter: blur(18px) saturate(180%);
+            -webkit-backdrop-filter: blur(18px) saturate(180%);
+            border: 1px solid var(--jp-glass-border);
+            box-shadow: var(--jp-glass-shadow);
+        }
+
         .map-viewport-bg {
-            background-color: #e9f2ec;
-            background-image: radial-gradient(rgba(15, 76, 49, 0.12) 1px, transparent 1px);
+            background-color: var(--jp-canvas-bg);
+            background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
             background-size: 22px 22px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .map-viewport-bg {
+                background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+            }
+
+            #map-svg {
+                filter: brightness(0.88) contrast(1.03);
+            }
         }
 
         #map-viewport {
@@ -35,7 +81,7 @@
             width: 14px;
             height: 14px;
             border-radius: 9999px;
-            background: #059669;
+            background: var(--jp-accent);
             border: 2px solid #ffffff;
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
             cursor: pointer;
@@ -84,8 +130,15 @@
             filter: brightness(0) invert(1);
         }
 
-        [data-search-chip][aria-pressed="true"] .chip-icon {
-            filter: brightness(0) invert(1);
+        .chip-icon {
+            display: inline-block;
+            background-color: currentColor;
+            -webkit-mask-size: contain;
+            mask-size: contain;
+            -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+            -webkit-mask-position: center;
+            mask-position: center;
         }
 
         .map-spot-label {
@@ -102,6 +155,18 @@
                  0      0     4px rgba(255, 255, 255, 0.95);
             transition: opacity 140ms ease;
             will-change: transform;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .map-spot-label {
+                color: #F5F5F7 !important;
+                text-shadow:
+                    -1.5px -1.5px 0 rgba(13, 15, 18, 0.92),
+                     1.5px -1.5px 0 rgba(13, 15, 18, 0.92),
+                    -1.5px  1.5px 0 rgba(13, 15, 18, 0.92),
+                     1.5px  1.5px 0 rgba(13, 15, 18, 0.92),
+                     0      1px  5px rgba(0, 0, 0, 0.88);
+            }
         }
 
         #visitor-origin-marker {
@@ -132,7 +197,7 @@
         }
     </style>
 </head>
-<body class="h-screen w-screen overflow-hidden select-none antialiased text-slate-800 bg-[#e9f2ec]">
+<body class="h-screen w-screen overflow-hidden select-none antialiased bg-[#F2F2F7] text-[#1D1D1F] dark:bg-[#0D0F12] dark:text-[#F5F5F7]">
     <main class="relative h-screen w-screen overflow-hidden">
         <div
             id="map-viewport"
@@ -149,7 +214,7 @@
                     viewBox="0 0 {{ $canvasWidth }} {{ $canvasHeight }}"
                     width="{{ $canvasWidth }}"
                     height="{{ $canvasHeight }}"
-                    class="block rounded-2xl shadow-[0_20px_60px_rgba(15,61,40,0.16)]"
+                    class="block rounded-[24px] shadow-[0_20px_60px_rgba(15,23,42,0.16)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
                 >
                     @if ($mapAssetUrl)
                         <image
@@ -312,23 +377,23 @@
         <div
             id="route-banner"
             data-map-hud="top"
-            class="pointer-events-auto fixed top-[6.75rem] left-1/2 z-20 hidden w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-white/95 px-4 py-2.5 shadow-xl backdrop-blur-md md:top-[4.75rem] md:right-20 md:left-auto md:w-auto md:translate-x-0"
+            class="glass-surface pointer-events-auto fixed top-[6.75rem] left-1/2 z-20 hidden w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 items-center justify-between gap-3 rounded-[24px] px-4 py-2.5 md:top-[4.75rem] md:right-20 md:left-auto md:w-auto md:translate-x-0"
         >
             <div class="flex min-w-0 items-center gap-2.5">
-                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0284C7] text-white shadow-sm dark:bg-[#38BDF8] dark:text-[#082F49]">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 12h14" />
                     </svg>
                 </span>
                 <div class="min-w-0">
-                    <p id="route-banner-title" class="truncate text-xs font-bold text-slate-900">Rute Terpendek</p>
-                    <p id="route-banner-meta" class="truncate text-[11px] font-medium text-blue-700"></p>
+                    <p id="route-banner-title" class="truncate text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Rute Terpendek</p>
+                    <p id="route-banner-meta" class="truncate text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]"></p>
                 </div>
             </div>
             <button
                 id="btn-close-route"
                 type="button"
-                class="shrink-0 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-700"
+                class="shrink-0 rounded-full bg-black/[0.06] px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] transition hover:bg-black/[0.12] dark:bg-white/[0.12] dark:text-[#F5F5F7] dark:hover:bg-white/[0.2]"
             >
                 Tutup Rute
             </button>
@@ -338,31 +403,30 @@
             id="spot-detail-panel"
             aria-hidden="true"
             data-sheet-state="closed"
-            class="sheet-snapping pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden flex-col overflow-hidden rounded-t-3xl border border-emerald-950/10 bg-white/95 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-[4.75rem] md:bottom-4 md:left-4 md:max-h-none md:w-[360px] md:rounded-2xl"
+            class="glass-surface sheet-snapping pointer-events-auto fixed inset-x-0 bottom-0 z-40 hidden flex-col overflow-hidden rounded-t-[24px] md:inset-x-auto md:top-[4.75rem] md:bottom-4 md:left-4 md:max-h-none md:w-[360px] md:rounded-[24px]"
         >
             <div
                 id="sheet-drag-area"
                 class="shrink-0 cursor-grab active:cursor-grabbing md:cursor-default"
             >
                 <div class="flex flex-col items-center gap-1 pt-2.5 pb-1 md:hidden">
-                    <span class="h-1.5 w-11 rounded-full bg-slate-300"></span>
-                    <span id="sheet-drag-hint" class="text-[10px] font-medium text-slate-400">Geser atau ketuk untuk layar penuh</span>
+                    <span class="h-1.5 w-11 rounded-full bg-black/20 dark:bg-white/25"></span>
+                    <span id="sheet-drag-hint" class="text-[10px] font-medium text-[#6E6E73] dark:text-[#98989D]">Geser atau ketuk untuk layar penuh</span>
                 </div>
 
-                <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 pt-2 pb-3.5 md:pt-4">
+                <div class="flex items-start justify-between gap-3 border-b border-black/[0.07] px-5 pt-2.5 pb-3.5 md:pt-4 dark:border-white/[0.1]">
                     <div class="min-w-0">
-                        <p id="detail-spot-category" class="text-[11px] font-semibold tracking-wide text-emerald-700 uppercase"></p>
-                        <h2 id="detail-spot-name" class="mt-0.5 text-lg font-bold leading-snug text-slate-900"></h2>
-                        <span
-                            id="detail-status-badge"
-                            class="mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
-                        ></span>
+                        <h2 id="detail-spot-name" class="text-lg font-semibold leading-snug text-[#1D1D1F] dark:text-[#F5F5F7]"></h2>
+                        <p id="detail-spot-meta" class="mt-1 flex items-center gap-2 text-[13px] text-[#6E6E73] dark:text-[#98989D]">
+                            <span id="detail-status-dot" class="hidden h-2 w-2 shrink-0 rounded-full"></span>
+                            <span id="detail-spot-meta-text" class="truncate"></span>
+                        </p>
                     </div>
                     <button
                         id="btn-close-detail"
                         type="button"
                         aria-label="Tutup detail spot"
-                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.06] text-[#6E6E73] transition hover:bg-black/[0.12] hover:text-[#1D1D1F] dark:bg-white/[0.1] dark:text-[#98989D] dark:hover:bg-white/[0.18] dark:hover:text-[#F5F5F7]"
                     >
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -375,7 +439,7 @@
                 <div id="detail-extra-note" class="hidden"></div>
 
                 <div>
-                    <h3 class="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">Galeri Foto</h3>
+                    <h3 class="mb-2 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D]">Galeri Foto</h3>
                     <div
                         id="detail-photo-gallery"
                         class="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1.5"
@@ -383,26 +447,26 @@
                 </div>
 
                 <div>
-                    <h3 class="mb-1.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">Tentang Lokasi</h3>
-                    <p id="detail-spot-description" class="text-sm leading-relaxed text-slate-600"></p>
-                    <p id="detail-spot-coord" class="mt-2 font-mono text-[11px] text-slate-400"></p>
+                    <h3 class="mb-1.5 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D]">Tentang Lokasi</h3>
+                    <p id="detail-spot-description" class="text-sm leading-relaxed text-[#1D1D1F]/85 dark:text-[#F5F5F7]/85"></p>
+                    <p id="detail-spot-coord" class="mt-2 font-mono text-[11px] text-[#6E6E73] dark:text-[#98989D]"></p>
                 </div>
 
-                <p id="detail-route-error" class="hidden rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700"></p>
+                <p id="detail-route-error" class="hidden rounded-[14px] bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-red-600 dark:text-red-400"></p>
             </div>
 
-            <div class="flex flex-col gap-2 border-t border-slate-100 bg-white/95 px-5 py-3.5">
+            <div class="flex flex-col gap-2 border-t border-black/[0.07] px-5 py-3.5 dark:border-white/[0.1]">
                 <a
                     id="btn-simulate-reservation"
                     href="{{ route('reservations.index', ['date' => $selectedDate]) }}"
-                    class="hidden w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white active:scale-[0.99]"
+                    class="hidden w-full items-center justify-center gap-2 rounded-full border border-[#0284C7]/40 bg-[#0284C7]/10 px-4 py-2 text-sm font-semibold text-[#0284C7] transition hover:bg-[#0284C7] hover:text-white active:scale-[0.99] dark:border-[#38BDF8]/40 dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#082F49]"
                 >
                     Simulasikan Reservasi
                 </a>
                 <button
                     id="btn-route-to-spot"
                     type="button"
-                    class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                    class="flex w-full items-center justify-center gap-2 rounded-full bg-[#0284C7] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0369A1] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#38BDF8] dark:text-[#082F49] dark:hover:bg-[#0EA5E9]"
                 >
                     Rute Terpendek
                 </button>
@@ -412,25 +476,25 @@
         <div
             id="qr-location-toast"
             data-flash-error="{{ session('error') ?? '' }}"
-            class="pointer-events-none fixed bottom-20 left-1/2 z-50 hidden max-w-[90vw] -translate-x-1/2 rounded-2xl bg-slate-900/95 px-4 py-2.5 text-center text-xs font-semibold text-white shadow-xl backdrop-blur-md sm:bottom-6"
+            class="glass-surface pointer-events-none fixed bottom-20 left-1/2 z-50 hidden max-w-[90vw] -translate-x-1/2 rounded-[14px] px-4 py-2.5 text-center text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] sm:bottom-6"
         ></div>
 
         <div
             id="qr-scanner-modal"
             aria-hidden="true"
-            class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+            class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
         >
-            <div class="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
-                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div class="glass-surface w-full max-w-md overflow-hidden rounded-[24px]">
+                <div class="flex items-center justify-between border-b border-black/[0.07] px-5 py-4 dark:border-white/[0.1]">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Scan QR Lokasi</h2>
-                        <p class="text-xs text-slate-500">Perbarui titik "Posisi Kamu" berdasarkan QR checkpoint.</p>
+                        <h2 class="text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Scan QR Lokasi</h2>
+                        <p class="text-xs text-[#6E6E73] dark:text-[#98989D]">Perbarui titik "Posisi Kamu" berdasarkan QR checkpoint.</p>
                     </div>
                     <button
                         id="btn-close-qr-modal"
                         type="button"
                         aria-label="Tutup scanner QR"
-                        class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+                        class="flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.06] text-[#6E6E73] transition hover:bg-black/[0.12] hover:text-[#1D1D1F] dark:bg-white/[0.1] dark:text-[#98989D] dark:hover:bg-white/[0.18] dark:hover:text-[#F5F5F7]"
                     >
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -439,13 +503,13 @@
                 </div>
 
                 <div class="px-5 pt-4">
-                    <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+                    <div class="grid grid-cols-2 gap-1 rounded-full bg-black/[0.05] p-1 dark:bg-white/[0.08]">
                         <button
                             id="qr-tab-camera"
                             type="button"
                             role="tab"
                             aria-selected="true"
-                            class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition"
+                            class="rounded-full bg-[#0284C7] px-3 py-1.5 text-xs font-semibold text-white transition dark:bg-[#38BDF8] dark:text-[#082F49]"
                         >
                             Kamera
                         </button>
@@ -454,7 +518,7 @@
                             type="button"
                             role="tab"
                             aria-selected="false"
-                            class="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-slate-900"
+                            class="rounded-full px-3 py-1.5 text-xs font-semibold text-[#6E6E73] transition hover:text-[#1D1D1F] dark:text-[#98989D] dark:hover:text-[#F5F5F7]"
                         >
                             Input Manual
                         </button>
@@ -464,21 +528,21 @@
                 <div class="p-5">
                     <p
                         id="qr-modal-error"
-                        class="mb-3 hidden rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+                        class="mb-3 hidden rounded-[14px] bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-red-600 dark:text-red-400"
                     ></p>
 
                     <div id="qr-panel-camera" class="space-y-3">
-                        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-900">
+                        <div class="overflow-hidden rounded-[14px] border border-black/10 bg-[#0D0F12] dark:border-white/10">
                             <div id="qr-reader" class="min-h-[240px] w-full"></div>
                         </div>
-                        <p id="qr-camera-status" class="text-center text-xs text-slate-500">
+                        <p id="qr-camera-status" class="text-center text-xs text-[#6E6E73] dark:text-[#98989D]">
                             Arahkan kamera ke QR Checkpoint Janti Park.
                         </p>
                     </div>
 
                     <div id="qr-panel-manual" class="hidden space-y-4">
                         <form id="qr-manual-form" class="space-y-2.5">
-                            <label for="qr-manual-input" class="block text-xs font-semibold text-slate-700">
+                            <label for="qr-manual-input" class="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                                 Kode Checkpoint atau URL QR
                             </label>
                             <div class="flex gap-2">
@@ -486,12 +550,12 @@
                                     id="qr-manual-input"
                                     type="text"
                                     placeholder="Misal: JP-MASJID-01"
-                                    class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                                    class="w-full min-w-0 rounded-[14px] border border-black/10 bg-black/[0.04] px-3.5 py-2 text-sm text-[#1D1D1F] placeholder:text-[#6E6E73] focus:border-[#0284C7] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:placeholder:text-[#98989D] dark:focus:border-[#38BDF8] dark:focus:bg-white/[0.12]"
                                 />
                                 <button
                                     id="qr-manual-submit"
                                     type="submit"
-                                    class="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                                    class="shrink-0 rounded-full bg-[#0284C7] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0369A1] disabled:opacity-60 dark:bg-[#38BDF8] dark:text-[#082F49] dark:hover:bg-[#0EA5E9]"
                                 >
                                     Terapkan Lokasi
                                 </button>
@@ -500,7 +564,7 @@
 
                         @if (! empty($qrCheckpoints))
                             <div>
-                                <p class="mb-2 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+                                <p class="mb-2 text-xs font-semibold text-[#6E6E73] dark:text-[#98989D]">
                                     Pilih Cepat Checkpoint
                                 </p>
                                 <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -508,10 +572,10 @@
                                         <button
                                             type="button"
                                             data-qr-quick="{{ $cp['code'] }}"
-                                            class="flex flex-col items-start rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left transition hover:border-blue-400 hover:bg-blue-50"
+                                            class="flex flex-col items-start rounded-[14px] border border-black/[0.08] bg-black/[0.03] px-3 py-2 text-left transition hover:border-[#0284C7]/50 hover:bg-[#0284C7]/10 dark:border-white/[0.1] dark:bg-white/[0.05] dark:hover:border-[#38BDF8]/50 dark:hover:bg-[#38BDF8]/15"
                                         >
-                                            <span class="font-mono text-xs font-bold text-blue-700">{{ $cp['code'] }}</span>
-                                            <span class="truncate text-[11px] text-slate-600">{{ $cp['location_name'] }}</span>
+                                            <span class="font-mono text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8]">{{ $cp['code'] }}</span>
+                                            <span class="truncate text-[11px] text-[#6E6E73] dark:text-[#98989D]">{{ $cp['location_name'] }}</span>
                                         </button>
                                     @endforeach
                                 </div>
@@ -553,10 +617,10 @@
         @endphp
 
         <div class="pointer-events-none fixed top-3 left-3 right-[4.25rem] z-30 flex flex-col gap-2 md:top-4 md:left-4 md:right-20 md:flex-row md:items-center md:gap-2.5">
-            <div id="map-search-container" class="pointer-events-auto relative w-full shrink-0 md:w-[330px] lg:w-[370px]">
+            <div id="map-search-container" class="pointer-events-auto relative w-full shrink-0 md:w-[340px] lg:w-[380px]">
                 <div
                     data-map-hud="top"
-                    class="flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 py-1.5 pr-1.5 pl-2.5 shadow-lg backdrop-blur-md focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20"
+                    class="glass-surface flex items-center gap-1.5 rounded-full py-1.5 pr-1.5 pl-2.5 focus-within:ring-2 focus-within:ring-[#0284C7]/35 dark:focus-within:ring-[#38BDF8]/40"
                 >
                     <div class="flex h-8 w-8 shrink-0 items-center justify-center">
                         @if ($logoAssetUrl)
@@ -566,10 +630,11 @@
                                 class="h-7 w-7 object-contain"
                             />
                         @else
-                            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
+                            <span class="relative flex h-7 w-7 items-center justify-center rounded-full bg-[#0284C7] text-white shadow-sm dark:bg-[#38BDF8] dark:text-[#082F49]">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z" />
+                                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
                                 </svg>
+                                <span class="absolute top-[7px] h-2 w-2 rounded-full bg-[#FACC15]"></span>
                             </span>
                         @endif
                     </div>
@@ -581,13 +646,13 @@
                         aria-label="Cari di Janti Park"
                         aria-expanded="false"
                         aria-controls="map-search-dropdown"
-                        placeholder="Cari di Janti Park..."
-                        class="w-full min-w-0 bg-transparent text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none sm:text-sm"
+                        placeholder="Cari spot, wc, musholla, pendopo, gazebo..."
+                        class="w-full min-w-0 bg-transparent text-xs font-medium text-[#1D1D1F] placeholder:text-[#6E6E73] focus:outline-none sm:text-sm dark:text-[#F5F5F7] dark:placeholder:text-[#98989D]"
                     />
 
                     <svg
                         id="search-loading-spinner"
-                        class="hidden h-4 w-4 shrink-0 animate-spin text-emerald-600"
+                        class="hidden h-4 w-4 shrink-0 animate-spin text-[#0284C7] dark:text-[#38BDF8]"
                         viewBox="0 0 24 24"
                         fill="none"
                     >
@@ -599,7 +664,7 @@
                         id="btn-search-clear"
                         type="button"
                         aria-label="Hapus pencarian"
-                        class="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                        class="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#6E6E73] transition hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:text-[#98989D] dark:hover:bg-white/[0.1] dark:hover:text-[#F5F5F7]"
                     >
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -611,7 +676,7 @@
                         type="button"
                         title="Scan QR Lokasi"
                         aria-label="Scan QR Lokasi"
-                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 active:scale-95"
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#1D1D1F]/80 transition hover:bg-[#0284C7]/12 hover:text-[#0284C7] active:scale-95 dark:text-[#F5F5F7]/85 dark:hover:bg-[#38BDF8]/15 dark:hover:text-[#38BDF8]"
                     >
                         <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                             <rect x="3" y="3" width="7" height="7" rx="1.2" />
@@ -621,7 +686,7 @@
                         </svg>
                     </button>
 
-                    <span class="h-5 w-px shrink-0 bg-slate-200"></span>
+                    <span class="h-5 w-px shrink-0 bg-black/10 dark:bg-white/15"></span>
 
                     <button
                         id="btn-map-menu"
@@ -630,7 +695,7 @@
                         aria-label="Buka menu"
                         aria-expanded="false"
                         aria-controls="map-menu-popover"
-                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100 active:scale-95"
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#1D1D1F]/80 transition hover:bg-black/[0.06] hover:text-[#1D1D1F] active:scale-95 dark:text-[#F5F5F7]/85 dark:hover:bg-white/[0.1] dark:hover:text-[#F5F5F7]"
                     >
                         <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
@@ -640,15 +705,15 @@
 
                 <div
                     id="map-search-dropdown"
-                    class="absolute inset-x-0 top-full z-50 mt-2 hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-2xl backdrop-blur-md"
+                    class="glass-surface absolute inset-x-0 top-full z-50 mt-2 hidden overflow-hidden rounded-[24px]"
                 >
-                    <div class="border-b border-slate-100 px-3.5 py-2 text-[11px] font-semibold text-slate-400">
+                    <div class="border-b border-black/[0.06] px-4 py-2 text-[11px] font-medium text-[#6E6E73] dark:border-white/[0.08] dark:text-[#98989D]">
                         <span id="map-search-count">Hasil pencarian</span>
                     </div>
-                    <div id="map-search-results" class="max-h-64 divide-y divide-slate-100 overflow-y-auto"></div>
+                    <div id="map-search-results" class="max-h-64 space-y-0.5 overflow-y-auto p-1.5"></div>
                     <div id="map-search-empty" class="hidden px-4 py-5 text-center">
-                        <p class="text-xs font-semibold text-slate-700">Spot tidak ditemukan</p>
-                        <p class="mt-1 text-[11px] text-slate-500">
+                        <p class="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Spot tidak ditemukan</p>
+                        <p class="mt-1 text-[11px] text-[#6E6E73] dark:text-[#98989D]">
                             Coba kata kunci: pendopo, lesehan, gazebo, wc, musholla, warung, atau kolam.
                         </p>
                     </div>
@@ -656,13 +721,13 @@
 
                 <div
                     id="map-menu-popover"
-                    class="absolute right-0 top-full z-50 mt-2 hidden w-60 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-2xl backdrop-blur-md"
+                    class="glass-surface absolute right-0 top-full z-50 mt-2 hidden w-60 overflow-hidden rounded-[24px] p-2"
                 >
                     <a
                         href="{{ route('reservations.index') }}"
-                        class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-800"
+                        class="flex items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-xs font-semibold text-[#1D1D1F] transition hover:bg-black/[0.05] dark:text-[#F5F5F7] dark:hover:bg-white/[0.08]"
                     >
-                        <svg class="h-4 w-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg class="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <rect x="3" y="4" width="18" height="18" rx="2" />
                             <path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18" />
                         </svg>
@@ -670,9 +735,9 @@
                     </a>
                     <a
                         href="{{ route('qr.index') }}"
-                        class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-800"
+                        class="flex items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-xs font-semibold text-[#1D1D1F] transition hover:bg-black/[0.05] dark:text-[#F5F5F7] dark:hover:bg-white/[0.08]"
                     >
-                        <svg class="h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg class="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <rect x="3" y="3" width="7" height="7" rx="1" />
                             <rect x="14" y="3" width="7" height="7" rx="1" />
                             <rect x="3" y="14" width="7" height="7" rx="1" />
@@ -680,17 +745,17 @@
                         </svg>
                         <span>Daftar &amp; Cetak QR</span>
                     </a>
-                    <div class="my-1 border-t border-slate-100"></div>
+                    <div class="my-1 border-t border-black/[0.07] dark:border-white/[0.1]"></div>
                     <button
                         id="btn-coord-mode"
                         type="button"
                         role="switch"
                         aria-checked="false"
                         aria-pressed="false"
-                        class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                        class="flex w-full items-center justify-between gap-2 rounded-[14px] px-3 py-2.5 text-xs font-semibold text-[#1D1D1F] transition hover:bg-black/[0.05] dark:text-[#F5F5F7] dark:hover:bg-white/[0.08]"
                     >
                         <span class="flex items-center gap-2.5">
-                            <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <svg class="h-4 w-4 text-[#6E6E73] dark:text-[#98989D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="12" cy="12" r="3" />
                                 <path stroke-linecap="round" d="M12 2v4m0 12v4M2 12h4m12 0h4" />
                             </svg>
@@ -698,7 +763,7 @@
                         </span>
                         <span
                             id="coord-mode-pill"
-                            class="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600"
+                            class="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-[#6E6E73] dark:bg-white/15 dark:text-[#98989D]"
                         >
                             OFF
                         </span>
@@ -716,13 +781,13 @@
                         type="button"
                         data-search-chip="{{ $chip['label'] }}"
                         aria-pressed="false"
-                        class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-md backdrop-blur-md transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800"
+                        class="glass-surface inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#1D1D1F] transition hover:bg-white/95 dark:text-[#F5F5F7] dark:hover:bg-white/[0.16]"
                     >
-                        <img
-                            src="{{ asset('assets/icons/' . $chip['icon']) }}"
-                            alt=""
-                            class="chip-icon h-4 w-4 shrink-0 object-contain"
-                        />
+                        <span
+                            class="chip-icon h-4 w-4 shrink-0"
+                            style="-webkit-mask-image: url('{{ asset('assets/icons/' . $chip['icon']) }}'); mask-image: url('{{ asset('assets/icons/' . $chip['icon']) }}');"
+                            aria-hidden="true"
+                        ></span>
                         <span>{{ $chip['label'] }}</span>
                     </button>
                 @endforeach
@@ -734,7 +799,7 @@
                 id="btn-compass"
                 type="button"
                 title="Klik untuk reset posisi, zoom, dan rotasi"
-                class="group flex h-12 w-12 items-center justify-center rounded-full border border-emerald-950/10 bg-white/90 shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-white active:scale-95"
+                class="glass-surface group flex h-12 w-12 items-center justify-center rounded-full transition hover:scale-105 active:scale-95"
             >
                 <svg
                     id="compass-needle"
@@ -742,33 +807,33 @@
                     viewBox="0 0 32 32"
                     fill="none"
                 >
-                    <circle cx="16" cy="16" r="14" stroke="#cbd5e1" stroke-width="1.5" />
+                    <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" />
                     <polygon points="16,4 20,16 16,14 12,16" fill="#dc2626" />
-                    <polygon points="16,28 12,16 16,18 20,16" fill="#475569" />
+                    <polygon points="16,28 12,16 16,18 20,16" fill="currentColor" fill-opacity="0.45" />
                     <circle cx="16" cy="16" r="2" fill="#ffffff" stroke="#334155" stroke-width="1.2" />
                 </svg>
             </button>
             <span
                 id="compass-degree"
-                class="rounded-full border border-emerald-950/10 bg-white/90 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600 shadow-sm backdrop-blur-md"
+                class="glass-surface rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#6E6E73] dark:text-[#98989D]"
             >
                 0°
             </span>
         </div>
 
         <aside id="map-controls-dock" data-map-hud="bottom-right" class="pointer-events-auto fixed right-4 bottom-4 z-20 flex flex-col items-end gap-2.5">
-            <div data-map-hud="right-column" class="flex flex-col items-center overflow-hidden rounded-2xl border border-emerald-950/10 bg-white/90 shadow-lg backdrop-blur-md">
+            <div data-map-hud="right-column" class="glass-surface flex flex-col items-center overflow-hidden rounded-full">
                 <button
                     id="btn-zoom-in"
                     type="button"
                     aria-label="Perbesar peta"
-                    class="flex h-10 w-10 items-center justify-center text-lg font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 active:bg-emerald-100"
+                    class="flex h-10 w-10 items-center justify-center text-lg font-semibold text-[#1D1D1F] transition hover:bg-black/[0.06] hover:text-[#0284C7] dark:text-[#F5F5F7] dark:hover:bg-white/[0.1] dark:hover:text-[#38BDF8]"
                 >
                     +
                 </button>
                 <div
                     id="zoom-level"
-                    class="w-full border-y border-slate-200/80 py-1 text-center text-[11px] font-semibold tabular-nums text-slate-600"
+                    class="w-full border-y border-black/[0.08] py-1 text-center text-[11px] font-semibold tabular-nums text-[#6E6E73] dark:border-white/[0.1] dark:text-[#98989D]"
                 >
                     100%
                 </div>
@@ -776,23 +841,23 @@
                     id="btn-zoom-out"
                     type="button"
                     aria-label="Perkecil peta"
-                    class="flex h-10 w-10 items-center justify-center text-lg font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 active:bg-emerald-100"
+                    class="flex h-10 w-10 items-center justify-center text-lg font-semibold text-[#1D1D1F] transition hover:bg-black/[0.06] hover:text-[#0284C7] dark:text-[#F5F5F7] dark:hover:bg-white/[0.1] dark:hover:text-[#38BDF8]"
                 >
                     &minus;
                 </button>
             </div>
 
-            <div data-map-hud="bottom-bar" class="flex items-center gap-2 rounded-2xl border border-emerald-950/10 bg-white/90 px-3 py-2 shadow-lg backdrop-blur-md">
+            <div data-map-hud="bottom-bar" class="glass-surface flex items-center gap-1.5 rounded-full px-2.5 py-1.5">
                 <button
                     id="btn-rotate-left"
                     type="button"
                     title="Putar -45 derajat"
-                    class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                    class="rounded-full bg-black/[0.05] px-2.5 py-1 text-xs font-semibold text-[#1D1D1F] transition hover:bg-[#0284C7]/15 hover:text-[#0284C7] dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-[#38BDF8]/20 dark:hover:text-[#38BDF8]"
                 >
                     -45°
                 </button>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 px-1">
                     <input
                         id="rotation-slider"
                         type="range"
@@ -800,11 +865,11 @@
                         max="360"
                         value="0"
                         aria-label="Rotasi peta dalam derajat"
-                        class="map-rotation-slider h-1.5 w-24 sm:w-28 cursor-pointer appearance-none rounded-full bg-slate-200 accent-emerald-600"
+                        class="map-rotation-slider h-1.5 w-24 cursor-pointer appearance-none rounded-full bg-black/15 accent-[#0284C7] sm:w-28 dark:bg-white/20 dark:accent-[#38BDF8]"
                     />
                     <span
                         id="rotation-value"
-                        class="w-9 text-right text-xs font-semibold tabular-nums text-slate-600"
+                        class="w-8 text-right text-xs font-semibold tabular-nums text-[#6E6E73] dark:text-[#98989D]"
                     >
                         0°
                     </span>
@@ -814,7 +879,7 @@
                     id="btn-rotate-right"
                     type="button"
                     title="Putar +45 derajat"
-                    class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                    class="rounded-full bg-black/[0.05] px-2.5 py-1 text-xs font-semibold text-[#1D1D1F] transition hover:bg-[#0284C7]/15 hover:text-[#0284C7] dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-[#38BDF8]/20 dark:hover:text-[#38BDF8]"
                 >
                     +45°
                 </button>
@@ -823,7 +888,7 @@
                     id="btn-reset-view"
                     type="button"
                     title="Reset tampilan ke tengah, zoom 1x, rotasi 0°"
-                    class="ml-0.5 rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-emerald-700 active:scale-95"
+                    class="ml-0.5 rounded-full bg-[#1D1D1F] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#0284C7] active:scale-95 dark:bg-[#F5F5F7] dark:text-[#0D0F12] dark:hover:bg-[#38BDF8]"
                 >
                     Reset
                 </button>
@@ -833,22 +898,22 @@
         <div id="map-coord-hud" class="pointer-events-none fixed bottom-4 left-4 z-20 flex flex-col items-start gap-2">
             <div
                 id="coord-copied-toast"
-                class="hidden rounded-xl bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-lg"
+                class="glass-surface hidden rounded-[14px] px-3.5 py-1.5 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]"
             ></div>
 
             <div
                 id="coord-readout"
                 data-map-hud="bottom-bar"
-                class="pointer-events-auto hidden items-center gap-2 rounded-full border border-emerald-200 bg-white/95 px-3.5 py-2 text-xs shadow-lg backdrop-blur-md"
+                class="glass-surface pointer-events-auto hidden items-center gap-2 rounded-[14px] px-3.5 py-2 text-xs"
             >
-                <span class="font-semibold text-slate-400">XY:</span>
-                <span id="coord-xy" class="font-mono font-semibold tabular-nums text-emerald-700">0, 0</span>
-                <span class="hidden sm:inline text-[11px] text-slate-400">&bull; klik salin</span>
+                <span class="font-semibold text-[#6E6E73] dark:text-[#98989D]">XY:</span>
+                <span id="coord-xy" class="font-mono font-semibold tabular-nums text-[#0284C7] dark:text-[#38BDF8]">0, 0</span>
+                <span class="hidden sm:inline text-[11px] text-[#6E6E73] dark:text-[#98989D]">&bull; klik salin</span>
                 <button
                     id="btn-coord-off"
                     type="button"
                     aria-label="Matikan mode koordinat"
-                    class="ml-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+                    class="ml-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/[0.07] text-[#6E6E73] transition hover:bg-black/[0.14] hover:text-[#1D1D1F] dark:bg-white/[0.12] dark:text-[#98989D] dark:hover:bg-white/[0.2] dark:hover:text-[#F5F5F7]"
                 >
                     &times;
                 </button>

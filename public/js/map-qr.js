@@ -52,13 +52,19 @@ class MapQrScanner {
         this.tabCameraBtn?.setAttribute('aria-selected', String(isCamera));
         this.tabManualBtn?.setAttribute('aria-selected', String(!isCamera));
 
-        this.tabCameraBtn?.classList.toggle('bg-emerald-600', isCamera);
+        this.tabCameraBtn?.classList.toggle('bg-[#0284C7]', isCamera);
+        this.tabCameraBtn?.classList.toggle('dark:bg-[#38BDF8]', isCamera);
         this.tabCameraBtn?.classList.toggle('text-white', isCamera);
-        this.tabCameraBtn?.classList.toggle('text-slate-600', !isCamera);
+        this.tabCameraBtn?.classList.toggle('dark:text-[#082F49]', isCamera);
+        this.tabCameraBtn?.classList.toggle('text-[#6E6E73]', !isCamera);
+        this.tabCameraBtn?.classList.toggle('dark:text-[#98989D]', !isCamera);
 
-        this.tabManualBtn?.classList.toggle('bg-emerald-600', !isCamera);
+        this.tabManualBtn?.classList.toggle('bg-[#0284C7]', !isCamera);
+        this.tabManualBtn?.classList.toggle('dark:bg-[#38BDF8]', !isCamera);
         this.tabManualBtn?.classList.toggle('text-white', !isCamera);
-        this.tabManualBtn?.classList.toggle('text-slate-600', isCamera);
+        this.tabManualBtn?.classList.toggle('dark:text-[#082F49]', !isCamera);
+        this.tabManualBtn?.classList.toggle('text-[#6E6E73]', isCamera);
+        this.tabManualBtn?.classList.toggle('dark:text-[#98989D]', isCamera);
 
         this.panelCameraEl?.classList.toggle('hidden', !isCamera);
         this.panelManualEl?.classList.toggle('hidden', isCamera);
@@ -202,8 +208,12 @@ class MapQrScanner {
         }
 
         this.toastEl.textContent = message;
-        this.toastEl.classList.remove('hidden', 'bg-slate-900/95', 'bg-red-600/95');
-        this.toastEl.classList.add(isError ? 'bg-red-600/95' : 'bg-slate-900/95');
+        this.toastEl.classList.remove('hidden', 'text-red-600', 'dark:text-red-400', 'text-[#1D1D1F]', 'dark:text-[#F5F5F7]');
+        if (isError) {
+            this.toastEl.classList.add('text-red-600', 'dark:text-red-400');
+        } else {
+            this.toastEl.classList.add('text-[#1D1D1F]', 'dark:text-[#F5F5F7]');
+        }
 
         clearTimeout(this.toastTimer);
         this.toastTimer = setTimeout(() => {

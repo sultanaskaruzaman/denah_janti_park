@@ -609,8 +609,8 @@ class MapSpotLayer {
         this.sheetDragHint = document.getElementById('sheet-drag-hint');
         this.chipsBarEl = document.getElementById('search-chips-bar');
         this.detailTitle = document.getElementById('detail-spot-name');
-        this.detailCategory = document.getElementById('detail-spot-category');
-        this.detailStatusBadge = document.getElementById('detail-status-badge');
+        this.detailStatusDot = document.getElementById('detail-status-dot');
+        this.detailMetaText = document.getElementById('detail-spot-meta-text');
         this.detailExtraNote = document.getElementById('detail-extra-note');
         this.detailGallery = document.getElementById('detail-photo-gallery');
         this.detailDescription = document.getElementById('detail-spot-description');
@@ -851,7 +851,7 @@ class MapSpotLayer {
         dotHolder.className = 'relative flex h-7 w-7 items-center justify-center';
 
         const pulse = document.createElement('span');
-        pulse.className = 'user-origin-pulse absolute inset-0 rounded-full bg-blue-500/35';
+        pulse.className = 'user-origin-pulse absolute inset-0 rounded-full bg-[#0284C7]/35 dark:bg-[#38BDF8]/40';
 
         dotHolder.appendChild(pulse);
 
@@ -863,12 +863,12 @@ class MapSpotLayer {
             dotHolder.appendChild(img);
         } else {
             const core = document.createElement('span');
-            core.className = 'relative h-4 w-4 rounded-full border-[2.5px] border-white bg-blue-600 shadow-[0_0_0_2px_rgba(37,99,235,0.35)]';
+            core.className = 'relative h-4 w-4 rounded-full border-[2.5px] border-white bg-[#0284C7] shadow-[0_0_0_2px_rgba(2,132,199,0.35)] dark:bg-[#38BDF8]';
             dotHolder.appendChild(core);
         }
 
         const tag = document.createElement('span');
-        tag.className = 'mt-1 whitespace-nowrap rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-semibold text-white shadow';
+        tag.className = 'mt-1 whitespace-nowrap rounded-full bg-[#0284C7] px-2 py-0.5 text-[10px] font-semibold text-white shadow dark:bg-[#38BDF8] dark:text-[#082F49]';
         tag.textContent = 'Posisi Kamu';
 
         wrapper.append(dotHolder, tag);
@@ -927,12 +927,12 @@ class MapSpotLayer {
                 item.shapeEl.setAttribute('stroke', '#ffffff');
                 item.shapeEl.setAttribute('stroke-width', '2.4');
                 item.bodyEl.style.transform = 'scale(1.18)';
-                item.bodyEl.style.filter = 'drop-shadow(0 0 6px rgba(37, 99, 235, 0.7)) drop-shadow(0 3px 6px rgba(15, 23, 42, 0.35))';
+                item.bodyEl.style.filter = 'drop-shadow(0 0 6px rgba(2, 132, 199, 0.78)) drop-shadow(0 3px 6px rgba(15, 23, 42, 0.35))';
             } else if (isMatched) {
                 item.shapeEl.setAttribute('stroke', '#ffffff');
                 item.shapeEl.setAttribute('stroke-width', '2.2');
                 item.bodyEl.style.transform = 'scale(1.1)';
-                item.bodyEl.style.filter = 'drop-shadow(0 0 6px rgba(16, 185, 129, 0.8)) drop-shadow(0 2px 5px rgba(15, 23, 42, 0.3))';
+                item.bodyEl.style.filter = 'drop-shadow(0 0 6px rgba(56, 189, 248, 0.85)) drop-shadow(0 2px 5px rgba(15, 23, 42, 0.3))';
             } else {
                 item.shapeEl.setAttribute('stroke', '#94a3b8');
                 item.shapeEl.setAttribute('stroke-width', '1.8');
@@ -1143,27 +1143,33 @@ class MapSpotLayer {
     }
 
     #populateDetailPanel(spot) {
-        const meta = spot.status_meta ?? { label: 'Info', color: '#2563eb' };
+        const meta = spot.status_meta ?? { status: 'open', label: 'Fasilitas Umum', color: '#0284C7' };
+        const categoryLabel = formatCategoryLabel(spot.category);
+        const hasLiveStatus = meta.status === 'available' || meta.status === 'reserved' || meta.status === 'free_zone';
 
         if (this.detailTitle) {
             this.detailTitle.textContent = spot.name;
         }
-        if (this.detailCategory) {
-            this.detailCategory.textContent = formatCategoryLabel(spot.category);
+        if (this.detailStatusDot) {
+            if (hasLiveStatus) {
+                this.detailStatusDot.style.backgroundColor = meta.color;
+                this.detailStatusDot.classList.remove('hidden');
+            } else {
+                this.detailStatusDot.classList.add('hidden');
+            }
         }
-        if (this.detailStatusBadge) {
-            this.detailStatusBadge.textContent = meta.label;
-            this.detailStatusBadge.style.backgroundColor = `${meta.color}18`;
-            this.detailStatusBadge.style.color = meta.color;
-            this.detailStatusBadge.style.borderColor = `${meta.color}40`;
+        if (this.detailMetaText) {
+            this.detailMetaText.textContent = hasLiveStatus
+                ? `${meta.label} · ${categoryLabel}`
+                : `${categoryLabel} · ${meta.label}`;
         }
         if (this.detailExtraNote) {
             if (meta.reserved_by) {
                 this.detailExtraNote.textContent = `Direservasi atas nama: ${meta.reserved_by}`;
-                this.detailExtraNote.className = 'rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700';
+                this.detailExtraNote.className = 'rounded-[14px] bg-black/[0.04] px-3.5 py-2.5 text-xs font-medium text-[#1D1D1F] dark:bg-white/[0.07] dark:text-[#F5F5F7]';
             } else if (spot.reservation_note) {
                 this.detailExtraNote.textContent = spot.reservation_note;
-                this.detailExtraNote.className = 'rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800';
+                this.detailExtraNote.className = 'rounded-[14px] bg-black/[0.04] px-3.5 py-2.5 text-xs font-medium text-[#1D1D1F] dark:bg-white/[0.07] dark:text-[#F5F5F7]';
             } else {
                 this.detailExtraNote.textContent = '';
                 this.detailExtraNote.className = 'hidden';
@@ -1224,7 +1230,7 @@ class MapSpotLayer {
         for (const photo of photos) {
             const card = document.createElement('button');
             card.type = 'button';
-            card.className = 'group relative h-32 w-48 shrink-0 snap-start overflow-hidden rounded-xl border border-slate-200 bg-slate-100 text-left shadow-sm transition hover:border-emerald-400 focus:outline-none';
+            card.className = 'group relative h-32 w-48 shrink-0 snap-start overflow-hidden rounded-[14px] border border-black/[0.08] bg-black/[0.04] text-left shadow-sm transition hover:border-[#0284C7]/60 focus:outline-none dark:border-white/[0.1] dark:bg-white/[0.06] dark:hover:border-[#38BDF8]/60';
 
             const imgUrl = this.resolveAssetUrl(photo.image_path);
             const caption = photo.caption || spot.name;
@@ -1256,18 +1262,18 @@ class MapSpotLayer {
 
     #createPhotoPlaceholderCard(title, subtitle) {
         const box = document.createElement('div');
-        box.className = 'flex h-full min-h-[7.5rem] w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-emerald-50 via-teal-50 to-slate-100 px-3 py-3 text-center';
+        box.className = 'flex h-full min-h-[7.5rem] w-full flex-col items-center justify-center gap-1.5 rounded-[14px] bg-black/[0.04] px-3 py-3 text-center dark:bg-white/[0.06]';
 
         const icon = document.createElement('div');
-        icon.className = 'flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-emerald-600 shadow-sm';
+        icon.className = 'flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#0284C7] shadow-sm dark:bg-white/10 dark:text-[#38BDF8]';
         icon.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>';
 
         const heading = document.createElement('p');
-        heading.className = 'line-clamp-2 text-[11px] font-semibold leading-snug text-slate-700';
+        heading.className = 'line-clamp-2 text-[11px] font-semibold leading-snug text-[#1D1D1F] dark:text-[#F5F5F7]';
         heading.textContent = title;
 
         const hint = document.createElement('p');
-        hint.className = 'max-w-full truncate font-mono text-[10px] text-slate-400';
+        hint.className = 'max-w-full truncate font-mono text-[10px] text-[#6E6E73] dark:text-[#98989D]';
         hint.textContent = subtitle;
 
         box.append(icon, heading, hint);
@@ -1291,7 +1297,7 @@ class MapSpotLayer {
             const img = document.createElement('img');
             img.src = imgUrl;
             img.alt = caption;
-            img.className = 'max-h-[72vh] max-w-[88vw] rounded-xl object-contain shadow-2xl';
+            img.className = 'max-h-[72vh] max-w-[88vw] rounded-[14px] object-contain shadow-2xl';
             img.addEventListener('error', () => {
                 const placeholder = this.#createPhotoPlaceholderCard(caption, path);
                 placeholder.classList.add('h-64', 'w-80', 'sm:w-[28rem]');
@@ -1322,7 +1328,7 @@ class MapSpotLayer {
         const halo = createSvgElement('polyline', {
             points: routeData.svg_polyline_points,
             fill: 'none',
-            stroke: '#93c5fd',
+            stroke: '#7DD3FC',
             'stroke-width': '11',
             'stroke-opacity': '0.5',
             'stroke-linecap': 'round',
@@ -1332,7 +1338,7 @@ class MapSpotLayer {
         const line = createSvgElement('polyline', {
             points: routeData.svg_polyline_points,
             fill: 'none',
-            stroke: '#2563eb',
+            stroke: '#0284C7',
             'stroke-width': '5',
             'stroke-dasharray': '12 8',
             'stroke-linecap': 'round',
@@ -1352,7 +1358,7 @@ class MapSpotLayer {
                     cx: first.x,
                     cy: first.y,
                     r: '6',
-                    fill: '#2563eb',
+                    fill: '#0284C7',
                     stroke: '#ffffff',
                     'stroke-width': '2.5',
                 }),
@@ -1360,7 +1366,7 @@ class MapSpotLayer {
                     cx: last.x,
                     cy: last.y,
                     r: '7',
-                    fill: '#1d4ed8',
+                    fill: '#0369A1',
                     stroke: '#ffffff',
                     'stroke-width': '2.5',
                 }),

@@ -223,22 +223,49 @@ class JantiParkSeeder extends Seeder
                 'description' => 'Masjid wisata dilengkapi tempat wudhu bersih dan perlengkapan ibadah.',
             ],
             [
-                'name' => 'Toilet',
-                'slug' => 'toilet',
+                'name' => 'Toilet Utara',
+                'slug' => 'toilet-utara',
+                'type' => 'facility',
+                'category' => 'toilet',
+                'pos_x' => 500,
+                'pos_y' => 112,
+                'description' => 'Fasilitas toilet dan kamar bilas di sisi utara dekat kolam atas dan area camp.',
+            ],
+            [
+                'name' => 'Toilet Tengah',
+                'slug' => 'toilet-tengah',
                 'type' => 'facility',
                 'category' => 'toilet',
                 'pos_x' => 554,
                 'pos_y' => 378,
-                'description' => 'Fasilitas toilet umum dan kamar bilas pengunjung di area tengah timur.',
+                'description' => 'Fasilitas toilet umum dan kamar bilas utama di teras tengah dekat gedung serba guna.',
             ],
             [
-                'name' => 'Warung',
-                'slug' => 'warung',
+                'name' => 'Toilet Selatan',
+                'slug' => 'toilet-selatan',
+                'type' => 'facility',
+                'category' => 'toilet',
+                'pos_x' => 822,
+                'pos_y' => 478,
+                'description' => 'Fasilitas toilet dan ruang bilas di sisi tenggara dekat kolam renang dewasa.',
+            ],
+            [
+                'name' => 'Warung Kuliner Utama',
+                'slug' => 'warung-kuliner-utama',
                 'type' => 'facility',
                 'category' => 'warung',
                 'pos_x' => 450,
                 'pos_y' => 446,
-                'description' => 'Sentra warung makan, minuman segar, dan camilan khas Klaten.',
+                'description' => 'Sentra warung makan, minuman segar, dan camilan khas Klaten di jalur tengah.',
+            ],
+            [
+                'name' => 'Warung Area Kolam',
+                'slug' => 'warung-area-kolam',
+                'type' => 'facility',
+                'category' => 'warung',
+                'pos_x' => 334,
+                'pos_y' => 266,
+                'description' => 'Kios makanan ringan dan minuman dingin di sekitar kolam utara dan danau taman.',
             ],
             [
                 'name' => 'Kolam Renang Dewasa',
@@ -349,6 +376,8 @@ class JantiParkSeeder extends Seeder
                 'description' => 'Area terbuka titik kumpul rombongan dan jalur evakuasi darurat.',
             ],
         ];
+
+        Spot::query()->whereIn('slug', ['toilet', 'warung'])->delete();
 
         $spots = [];
 

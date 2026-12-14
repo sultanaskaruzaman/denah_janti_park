@@ -9,38 +9,70 @@
         @vite(['resources/css/app.css'])
     @else
         <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+            tailwind.config = { darkMode: 'media' };
+        </script>
     @endif
+
+    <style>
+        :root {
+            --jp-accent: #0284C7;
+            --jp-accent-hover: #0369A1;
+            --jp-yellow: #FACC15;
+            --jp-canvas-bg: #F2F2F7;
+            --jp-text-primary: #1D1D1F;
+            --jp-text-secondary: #6E6E73;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --jp-accent: #38BDF8;
+                --jp-accent-hover: #0EA5E9;
+                --jp-canvas-bg: #0D0F12;
+                --jp-text-primary: #F5F5F7;
+                --jp-text-secondary: #98989D;
+            }
+        }
+    </style>
 </head>
-<body class="min-h-screen bg-[#eef5f0] text-slate-800 antialiased">
+<body class="min-h-screen bg-[#F2F2F7] text-[#1D1D1F] antialiased dark:bg-[#0D0F12] dark:text-[#F5F5F7]">
     <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-        <header class="flex flex-col gap-4 rounded-2xl border border-emerald-950/10 bg-white/95 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <header class="flex flex-col gap-4 rounded-[24px] border border-black/[0.08] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.1] dark:bg-[#1C1C1E]">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
                 <a
                     href="{{ route('map.index', ['date' => $selectedDate]) }}"
-                    class="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800"
+                    class="inline-flex w-fit items-center gap-2 rounded-full border border-black/10 bg-black/[0.04] px-4 py-2 text-xs font-semibold text-[#1D1D1F] transition hover:bg-black/[0.08] dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]"
                 >
                     <span>&larr;</span>
                     <span>Kembali ke Denah</span>
                 </a>
-                <div>
-                    <h1 class="text-lg font-bold text-slate-900 sm:text-xl">Simulasi Reservasi</h1>
-                    <p class="text-xs text-slate-500">Pendopo &amp; Lesehan Janti Park Klaten</p>
+                <div class="flex items-center gap-2.5">
+                    <span class="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0284C7] text-white dark:bg-[#38BDF8] dark:text-[#082F49]">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
+                        </svg>
+                        <span class="absolute top-[8px] h-2 w-2 rounded-full bg-[#FACC15]"></span>
+                    </span>
+                    <div>
+                        <h1 class="text-lg font-semibold text-[#1D1D1F] sm:text-xl dark:text-[#F5F5F7]">Simulasi Reservasi</h1>
+                        <p class="text-xs text-[#6E6E73] dark:text-[#98989D]">Pendopo &amp; Lesehan Janti Park Klaten</p>
+                    </div>
                 </div>
             </div>
 
             <form method="GET" action="{{ route('reservations.index') }}" class="flex items-center gap-2">
-                <label for="filter-date" class="text-xs font-semibold text-slate-600">Tanggal:</label>
+                <label for="filter-date" class="text-xs font-semibold text-[#6E6E73] dark:text-[#98989D]">Tanggal:</label>
                 <input
                     id="filter-date"
                     type="date"
                     name="date"
                     value="{{ $selectedDate }}"
                     onchange="this.form.submit()"
-                    class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                    class="rounded-[14px] border border-black/10 bg-black/[0.04] px-3 py-2 text-xs font-semibold text-[#1D1D1F] focus:border-[#0284C7] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:focus:border-[#38BDF8]"
                 />
                 <button
                     type="submit"
-                    class="rounded-xl bg-slate-800 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                    class="rounded-full bg-[#1D1D1F] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0284C7] dark:bg-[#F5F5F7] dark:text-[#0D0F12] dark:hover:bg-[#38BDF8]"
                 >
                     Lihat
                 </button>
@@ -48,13 +80,14 @@
         </header>
 
         @if (session('success'))
-            <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 shadow-sm">
-                {{ session('success') }}
+            <div class="mt-4 flex items-center gap-2.5 rounded-[14px] border border-black/[0.08] bg-white px-4 py-3 text-sm font-medium text-[#1D1D1F] shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C1E] dark:text-[#F5F5F7]">
+                <span class="h-2 w-2 shrink-0 rounded-full bg-[#16A34A]"></span>
+                <span>{{ session('success') }}</span>
             </div>
         @endif
 
         @if ($errors->any())
-            <div class="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-sm">
+            <div class="mt-4 rounded-[14px] border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
                 <ul class="list-disc space-y-1 pl-5 font-medium">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -64,17 +97,23 @@
         @endif
 
         <section class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div class="rounded-2xl border border-emerald-950/10 bg-white p-4 shadow-sm">
-                <p class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Total Pendopo &amp; Lesehan</p>
-                <p class="mt-1 text-2xl font-bold text-slate-900">{{ $totalCount }}</p>
+            <div class="rounded-[24px] border border-black/[0.08] bg-white p-5 shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C1E]">
+                <p class="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">Total Pendopo &amp; Lesehan</p>
+                <p class="mt-1.5 text-2xl font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{{ $totalCount }}</p>
             </div>
-            <div class="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm">
-                <p class="text-xs font-semibold tracking-wide text-emerald-600 uppercase">Tersedia ({{ $selectedDate }})</p>
-                <p class="mt-1 text-2xl font-bold text-emerald-600">{{ $availableCount }}</p>
+            <div class="rounded-[24px] border border-black/[0.08] bg-white p-5 shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C1E]">
+                <p class="flex items-center gap-2 text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
+                    <span class="h-2 w-2 rounded-full bg-[#16A34A]"></span>
+                    <span>Tersedia ({{ $selectedDate }})</span>
+                </p>
+                <p class="mt-1.5 text-2xl font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{{ $availableCount }}</p>
             </div>
-            <div class="rounded-2xl border border-red-200 bg-white p-4 shadow-sm">
-                <p class="text-xs font-semibold tracking-wide text-red-600 uppercase">Tereservasi ({{ $selectedDate }})</p>
-                <p class="mt-1 text-2xl font-bold text-red-600">{{ $reservedCount }}</p>
+            <div class="rounded-[24px] border border-black/[0.08] bg-white p-5 shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C1E]">
+                <p class="flex items-center gap-2 text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
+                    <span class="h-2 w-2 rounded-full bg-[#DC2626]"></span>
+                    <span>Tereservasi ({{ $selectedDate }})</span>
+                </p>
+                <p class="mt-1.5 text-2xl font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">{{ $reservedCount }}</p>
             </div>
         </section>
 
@@ -85,24 +124,24 @@
         @endphp
 
         <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <section class="rounded-2xl border border-emerald-950/10 bg-white p-5 shadow-sm lg:col-span-5">
-                <h2 class="text-base font-bold text-slate-900">Input Simulasi Reservasi</h2>
-                <p class="mt-1 text-xs text-slate-500">
-                    Uji perubahan status pin hijau (Tersedia) menjadi merah (Tereservasi) secara real-time di denah.
+            <section class="rounded-[24px] border border-black/[0.08] bg-white p-5 shadow-sm lg:col-span-5 dark:border-white/[0.1] dark:bg-[#1C1C1E]">
+                <h2 class="text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Input Simulasi Reservasi</h2>
+                <p class="mt-1 text-xs text-[#6E6E73] dark:text-[#98989D]">
+                    Uji perubahan status ketersediaan Pendopo dan Lesehan pada tanggal tertentu.
                 </p>
 
                 <form method="POST" action="{{ route('reservations.store') }}" class="mt-4 space-y-4">
                     @csrf
 
                     <div>
-                        <label for="spot_id" class="block text-xs font-semibold text-slate-700">
+                        <label for="spot_id" class="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                             Pilih Pendopo / Lesehan
                         </label>
                         <select
                             id="spot_id"
                             name="spot_id"
                             required
-                            class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                            class="mt-1.5 w-full rounded-[14px] border border-black/10 bg-black/[0.04] px-3.5 py-2.5 text-sm text-[#1D1D1F] focus:border-[#0284C7] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:focus:border-[#38BDF8] dark:focus:bg-[#2C2C2E]"
                         >
                             <option value="">-- Pilih Spot --</option>
                             <optgroup label="Pendopo">
@@ -129,7 +168,7 @@
                     </div>
 
                     <div>
-                        <label for="reservation_date" class="block text-xs font-semibold text-slate-700">
+                        <label for="reservation_date" class="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                             Tanggal Reservasi
                         </label>
                         <input
@@ -138,12 +177,12 @@
                             name="reservation_date"
                             value="{{ old('reservation_date', $selectedDate) }}"
                             required
-                            class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                            class="mt-1.5 w-full rounded-[14px] border border-black/10 bg-black/[0.04] px-3.5 py-2.5 text-sm text-[#1D1D1F] focus:border-[#0284C7] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:focus:border-[#38BDF8]"
                         />
                     </div>
 
                     <div>
-                        <label for="guest_name" class="block text-xs font-semibold text-slate-700">
+                        <label for="guest_name" class="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                             Nama Pemesan / Rombongan
                         </label>
                         <input
@@ -154,61 +193,55 @@
                             value="{{ old('guest_name') }}"
                             placeholder="Contoh: Keluarga Besar Wijaya / SDN 2 Klaten"
                             required
-                            class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                            class="mt-1.5 w-full rounded-[14px] border border-black/10 bg-black/[0.04] px-3.5 py-2.5 text-sm text-[#1D1D1F] placeholder:text-[#6E6E73] focus:border-[#0284C7] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:placeholder:text-[#98989D] dark:focus:border-[#38BDF8]"
                         />
                     </div>
 
                     <button
                         type="submit"
-                        class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
+                        class="w-full rounded-full bg-[#0284C7] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0369A1] active:scale-[0.99] dark:bg-[#38BDF8] dark:text-[#082F49] dark:hover:bg-[#0EA5E9]"
                     >
                         Simpan Reservasi
                     </button>
                 </form>
 
-                <p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
-                    Catatan: Area Gazebo bersifat bebas (siapa cepat dia dapat) sehingga tidak memerlukan reservasi.
+                <p class="mt-4 flex items-start gap-2 rounded-[14px] bg-black/[0.04] px-3.5 py-2.5 text-xs text-[#6E6E73] dark:bg-white/[0.06] dark:text-[#98989D]">
+                    <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#D97706]"></span>
+                    <span>Area Gazebo bersifat bebas (siapa cepat dia dapat) sehingga tidak memerlukan reservasi.</span>
                 </p>
             </section>
 
-            <section class="rounded-2xl border border-emerald-950/10 bg-white p-5 shadow-sm lg:col-span-7">
+            <section class="rounded-[24px] border border-black/[0.08] bg-white p-5 shadow-sm lg:col-span-7 dark:border-white/[0.1] dark:bg-[#1C1C1E]">
                 <div class="flex items-center justify-between gap-2">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Daftar Reservasi ({{ $selectedDate }})</h2>
-                        <p class="text-xs text-slate-500">Batalkan reservasi aktif untuk mengembalikan pin menjadi hijau di denah.</p>
+                        <h2 class="text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Daftar Reservasi ({{ $selectedDate }})</h2>
+                        <p class="text-xs text-[#6E6E73] dark:text-[#98989D]">Batalkan reservasi aktif untuk mengembalikan status spot menjadi tersedia.</p>
                     </div>
-                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                    <span class="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
                         {{ $reservations->count() }} catatan
                     </span>
                 </div>
 
                 @if ($reservations->isEmpty())
-                    <div class="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
-                        <p class="text-sm font-semibold text-slate-600">Belum ada reservasi pada tanggal {{ $selectedDate }}</p>
-                        <p class="mt-1 text-xs text-slate-400">Semua Pendopo dan Lesehan berstatus Tersedia.</p>
+                    <div class="mt-6 rounded-[14px] border border-dashed border-black/15 bg-black/[0.02] px-4 py-10 text-center dark:border-white/15 dark:bg-white/[0.03]">
+                        <p class="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">Belum ada reservasi pada tanggal {{ $selectedDate }}</p>
+                        <p class="mt-1 text-xs text-[#6E6E73] dark:text-[#98989D]">Semua Pendopo dan Lesehan berstatus Tersedia.</p>
                     </div>
                 @else
-                    <div class="mt-4 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-100">
+                    <div class="mt-4 space-y-2">
                         @foreach ($reservations as $reservation)
-                            <div class="flex flex-col gap-3 bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex flex-col gap-3 rounded-[14px] border border-black/[0.07] bg-black/[0.02] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.08] dark:bg-white/[0.04]">
                                 <div class="min-w-0">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <p class="text-sm font-bold text-slate-900">{{ $reservation->spot?->name ?? 'Spot' }}</p>
-                                        <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-slate-600 uppercase">
-                                            {{ $reservation->spot?->category }}
-                                        </span>
-                                        @if ($reservation->status === 'reserved')
-                                            <span class="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
-                                                Tereservasi
-                                            </span>
-                                        @else
-                                            <span class="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
-                                                Dibatalkan
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <p class="mt-1 text-xs text-slate-600">
-                                        Pemesan: <span class="font-semibold text-slate-800">{{ $reservation->guest_name }}</span>
+                                    <p class="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                        {{ $reservation->spot?->name ?? 'Spot' }}
+                                    </p>
+                                    <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#6E6E73] dark:text-[#98989D]">
+                                        <span class="h-2 w-2 shrink-0 rounded-full {{ $reservation->status === 'reserved' ? 'bg-[#DC2626]' : 'bg-[#6E6E73]' }}"></span>
+                                        <span>{{ $reservation->status === 'reserved' ? 'Tereservasi' : 'Dibatalkan' }}</span>
+                                        <span>&middot;</span>
+                                        <span>{{ ucfirst((string) $reservation->spot?->category) }}</span>
+                                        <span>&middot;</span>
+                                        <span class="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">{{ $reservation->guest_name }}</span>
                                     </p>
                                 </div>
 
@@ -218,7 +251,7 @@
                                         @method('PATCH')
                                         <button
                                             type="submit"
-                                            class="rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-600 hover:text-white"
+                                            class="rounded-full border border-red-500/30 bg-red-500/10 px-3.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-600 hover:text-white dark:text-red-400 dark:hover:bg-red-500 dark:hover:text-white"
                                         >
                                             Batalkan
                                         </button>
@@ -229,17 +262,17 @@
                     </div>
                 @endif
 
-                <div class="mt-6 border-t border-slate-100 pt-4">
-                    <h3 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">Status Ketersediaan Semua Spot</h3>
+                <div class="mt-6 border-t border-black/[0.07] pt-4 dark:border-white/[0.1]">
+                    <h3 class="text-xs font-semibold text-[#6E6E73] dark:text-[#98989D]">Status Ketersediaan Semua Spot</h3>
                     <div class="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
                         @foreach ($reservableSpots as $spot)
                             @php
                                 $meta = $spot->getStatusMeta();
                             @endphp
-                            <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-2">
-                                <span class="truncate text-xs font-medium text-slate-700">{{ $spot->getName() }}</span>
+                            <div class="flex items-center justify-between gap-2 rounded-[14px] border border-black/[0.06] bg-black/[0.02] px-3 py-2 dark:border-white/[0.08] dark:bg-white/[0.04]">
+                                <span class="truncate text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">{{ $spot->getName() }}</span>
                                 <span
-                                    class="h-2.5 w-2.5 shrink-0 rounded-full"
+                                    class="h-2 w-2 shrink-0 rounded-full"
                                     title="{{ $meta['label'] }}"
                                     style="background-color: {{ $meta['color'] }};"
                                 ></span>

@@ -77,7 +77,7 @@ class MapSearchController {
         this.inputEl?.setAttribute('aria-expanded', 'false');
     }
 
-    async executeSearch(rawQuery) {
+    async executeSearch(rawQuery, { fitResults = false } = {}) {
         this.#cancelPending();
 
         const query = rawQuery.trim();
@@ -108,10 +108,17 @@ class MapSearchController {
             }
 
             const data = await response.json();
-            this.lastResults = data.results ?? [];
+            const results = data.results ?? [];
+            this.lastResults = results;
             this.spotLayer.applySearchHighlight(data.matched_ids ?? []);
             this.#renderDropdown(data);
             this.openDropdown();
+
+            if (fitResults && results.length > 0) {
+                const points = results.map((spot) => spot.coordinate);
+                const safeRect = this.spotLayer.getSafeViewportRect();
+                this.viewport.fitCoordinates(points, safeRect);
+            }
         } catch (error) {
             if (error.name !== 'AbortError') {
                 this.#renderErrorState();
@@ -156,7 +163,7 @@ class MapSearchController {
             if (event.key === 'Enter') {
                 event.preventDefault();
                 clearTimeout(this.debounceTimer);
-                this.executeSearch(this.inputEl.value);
+                this.executeSearch(this.inputEl.value, { fitResults: true });
             }
         });
 
@@ -187,7 +194,7 @@ class MapSearchController {
                 if (this.inputEl) {
                     this.inputEl.value = chipQuery;
                 }
-                this.executeSearch(chipQuery);
+                this.executeSearch(chipQuery, { fitResults: true });
             });
         }
 
@@ -233,41 +240,36 @@ class MapSearchController {
         this.resultsListEl.classList.remove('hidden');
 
         for (const spot of results) {
-            const meta = spot.status_meta ?? { label: 'Info', color: '#2563eb' };
+            const meta = spot.status_meta ?? { status: 'open', label: 'Fasilitas Umum', color: '#0284C7' };
+            const categoryLabel = getCategoryDisplayName(spot.category);
+            const hasLiveStatus = meta.status === 'available' || meta.status === 'reserved' || meta.status === 'free_zone';
 
             const item = document.createElement('button');
             item.type = 'button';
-            item.className = 'flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition hover:bg-emerald-50/80 focus:bg-emerald-50 focus:outline-none';
-
-            const left = document.createElement('div');
-            left.className = 'flex min-w-0 items-center gap-2.5';
-
-            const dot = document.createElement('span');
-            dot.className = 'h-2.5 w-2.5 shrink-0 rounded-full';
-            dot.style.backgroundColor = meta.color;
-
-            const textWrap = document.createElement('div');
-            textWrap.className = 'min-w-0';
+            item.className = 'flex w-full flex-col items-start rounded-[14px] px-3 py-2.5 text-left transition hover:bg-black/[0.05] focus:bg-black/[0.06] focus:outline-none dark:hover:bg-white/[0.08] dark:focus:bg-white/[0.1]';
 
             const title = document.createElement('p');
-            title.className = 'truncate text-xs font-semibold text-slate-900';
+            title.className = 'w-full truncate text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]';
             title.textContent = spot.name;
 
-            const subtitle = document.createElement('p');
-            subtitle.className = 'truncate text-[11px] text-slate-500';
-            subtitle.textContent = getCategoryDisplayName(spot.category);
+            const subtitleRow = document.createElement('p');
+            subtitleRow.className = 'mt-0.5 flex w-full items-center gap-1.5 text-[12px] text-[#6E6E73] dark:text-[#98989D]';
 
-            textWrap.append(title, subtitle);
-            left.append(dot, textWrap);
+            if (hasLiveStatus) {
+                const dot = document.createElement('span');
+                dot.className = 'h-2 w-2 shrink-0 rounded-full';
+                dot.style.backgroundColor = meta.color;
+                subtitleRow.appendChild(dot);
+            }
 
-            const badge = document.createElement('span');
-            badge.className = 'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold';
-            badge.textContent = meta.label;
-            badge.style.backgroundColor = `${meta.color}16`;
-            badge.style.color = meta.color;
-            badge.style.borderColor = `${meta.color}40`;
+            const subtitleText = document.createElement('span');
+            subtitleText.className = 'truncate';
+            subtitleText.textContent = hasLiveStatus
+                ? `${meta.label} · ${categoryLabel}`
+                : `${categoryLabel} · ${meta.label}`;
+            subtitleRow.appendChild(subtitleText);
 
-            item.append(left, badge);
+            item.append(title, subtitleRow);
 
             item.addEventListener('click', () => {
                 this.closeDropdown();
@@ -307,13 +309,17 @@ class MapSearchController {
             const isActive = this.activeChipQuery !== null && chipVal === this.activeChipQuery.toLowerCase();
 
             btn.setAttribute('aria-pressed', String(isActive));
-            btn.classList.toggle('bg-emerald-600', isActive);
+            btn.classList.toggle('glass-surface', !isActive);
+            btn.classList.toggle('bg-[#0284C7]', isActive);
+            btn.classList.toggle('dark:bg-[#38BDF8]', isActive);
+            btn.classList.toggle('border', isActive);
+            btn.classList.toggle('border-transparent', isActive);
             btn.classList.toggle('text-white', isActive);
-            btn.classList.toggle('border-emerald-700', isActive);
             btn.classList.toggle('shadow-md', isActive);
-            btn.classList.toggle('bg-white/95', !isActive);
-            btn.classList.toggle('text-slate-700', !isActive);
-            btn.classList.toggle('border-slate-200/90', !isActive);
+            btn.classList.toggle('text-[#1D1D1F]', !isActive);
+            btn.classList.toggle('dark:text-[#F5F5F7]', !isActive);
+            btn.classList.toggle('hover:bg-white/95', !isActive);
+            btn.classList.toggle('dark:hover:bg-white/[0.16]', !isActive);
         }
     }
 
