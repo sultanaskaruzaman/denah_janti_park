@@ -8,13 +8,12 @@
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css'])
     @else
-        <script src="https://cdn.tailwindcss.com"></script>
-        <script>
-            tailwind.config = { darkMode: 'media' };
-        </script>
+        <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     @endif
 
     <style>
+        @layer theme, base, components, utilities;
+
         :root {
             --jp-accent: #0284C7;
             --jp-accent-hover: #0369A1;
@@ -34,6 +33,13 @@
             }
         }
 
+        @layer base {
+            button:not(:disabled),
+            [role="button"]:not([aria-disabled="true"]) {
+                cursor: pointer;
+            }
+        }
+
         @media print {
             body {
                 background: #ffffff !important;
@@ -44,11 +50,11 @@
 </head>
 <body class="min-h-screen bg-[#F2F2F7] text-[#1D1D1F] antialiased dark:bg-[#0D0F12] dark:text-[#F5F5F7]">
     <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0">
-        <header class="flex flex-col gap-4 rounded-[24px] border border-black/[0.08] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.1] dark:bg-[#1C1C1E] print:hidden">
+        <header class="flex flex-col gap-4 rounded-3xl border border-black/8 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-[#1C1C1E] print:hidden">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
                 <a
                     href="{{ route('map.index') }}"
-                    class="inline-flex w-fit items-center gap-2 rounded-full border border-black/10 bg-black/[0.04] px-4 py-2 text-xs font-semibold text-[#1D1D1F] transition hover:bg-black/[0.08] dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]"
+                    class="inline-flex w-fit items-center gap-2 rounded-full border border-black/10 bg-black/4 px-4 py-2 text-xs font-semibold text-[#1D1D1F] transition hover:bg-black/8 dark:border-white/15 dark:bg-white/8 dark:text-[#F5F5F7] dark:hover:bg-white/14"
                 >
                     <span>&larr;</span>
                     <span>Kembali ke Denah</span>
@@ -58,7 +64,7 @@
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
                         </svg>
-                        <span class="absolute top-[8px] h-2 w-2 rounded-full bg-[#FACC15]"></span>
+                        <span class="absolute top-2 h-2 w-2 rounded-full bg-[#FACC15]"></span>
                     </span>
                     <div>
                         <h1 class="text-lg font-semibold text-[#1D1D1F] sm:text-xl dark:text-[#F5F5F7]">QR Checkpoint Janti Park</h1>
@@ -81,13 +87,13 @@
 
         <section class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 print:mt-0 print:grid-cols-2 print:gap-4">
             @foreach ($checkpoints as $checkpoint)
-                <article class="break-inside-avoid flex flex-col items-center rounded-[24px] border border-black/[0.08] bg-white p-6 text-center shadow-sm dark:border-white/[0.1] dark:bg-[#1C1C1E] print:border-slate-300 print:bg-white print:shadow-none">
+                <article class="break-inside-avoid flex flex-col items-center rounded-3xl border border-black/8 bg-white p-6 text-center shadow-sm dark:border-white/10 dark:bg-[#1C1C1E] print:border-slate-300 print:bg-white print:shadow-none">
                     <p class="text-[11px] font-semibold text-[#6E6E73] dark:text-[#98989D] print:text-slate-600">
                         Janti Park Klaten &middot; Scan Lokasi
                     </p>
 
                     <div
-                        class="qr-canvas-box mt-4 flex h-[216px] w-[216px] items-center justify-center rounded-[14px] border border-black/[0.08] bg-white p-2.5 dark:border-white/15"
+                        class="qr-canvas-box mt-4 flex h-54 w-54 items-center justify-center rounded-[14px] border border-black/8 bg-white p-2.5 dark:border-white/15"
                         data-qr-url="{{ $checkpoint['scan_url'] }}"
                         data-qr-code="{{ $checkpoint['code'] }}"
                     ></div>
@@ -108,7 +114,7 @@
                         <button
                             type="button"
                             data-download-qr="{{ $checkpoint['code'] }}"
-                            class="flex-1 rounded-full border border-black/10 bg-black/[0.04] px-3.5 py-2 text-xs font-semibold text-[#1D1D1F] transition hover:bg-black/[0.08] dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]"
+                            class="flex-1 rounded-full border border-black/10 bg-black/4 px-3.5 py-2 text-xs font-semibold text-[#1D1D1F] transition hover:bg-black/8 dark:border-white/15 dark:bg-white/8 dark:text-[#F5F5F7] dark:hover:bg-white/14"
                         >
                             Download PNG
                         </button>

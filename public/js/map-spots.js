@@ -728,7 +728,7 @@ class MapSpotLayer {
         btn.className = 'map-pin-item group pointer-events-auto absolute top-0 left-0 z-10 focus:outline-none hover:z-30';
 
         const body = document.createElement('span');
-        body.className = 'pin-teardrop-body relative block h-[40px] w-[32px] group-hover:scale-110';
+        body.className = 'pin-teardrop-body relative block h-10 w-8 group-hover:scale-110';
 
         const svg = createSvgElement('svg', {
             viewBox: '0 0 32 40',
@@ -748,7 +748,7 @@ class MapSpotLayer {
         svg.appendChild(path);
 
         const iconHolder = document.createElement('span');
-        iconHolder.className = 'pointer-events-none absolute top-[6px] left-1/2 flex h-[18px] w-[18px] -translate-x-1/2 items-center justify-center';
+        iconHolder.className = 'pointer-events-none absolute top-1.5 left-1/2 flex h-4.5 w-4.5 -translate-x-1/2 items-center justify-center';
 
         const img = document.createElement('img');
         img.src = this.resolveAssetUrl(spot.icon_path);
@@ -859,7 +859,7 @@ class MapSpotLayer {
             const img = document.createElement('img');
             img.src = this.userPinAssetUrl;
             img.alt = 'Posisi Kamu';
-            img.className = 'relative h-7 w-7 object-contain drop-shadow';
+            img.className = 'relative h-7 w-7 object-contain drop-shadow-sm';
             dotHolder.appendChild(img);
         } else {
             const core = document.createElement('span');
@@ -868,7 +868,7 @@ class MapSpotLayer {
         }
 
         const tag = document.createElement('span');
-        tag.className = 'mt-1 whitespace-nowrap rounded-full bg-[#0284C7] px-2 py-0.5 text-[10px] font-semibold text-white shadow dark:bg-[#38BDF8] dark:text-[#082F49]';
+        tag.className = 'mt-1 whitespace-nowrap rounded-full bg-[#0284C7] px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm dark:bg-[#38BDF8] dark:text-[#082F49]';
         tag.textContent = 'Posisi Kamu';
 
         wrapper.append(dotHolder, tag);
@@ -1166,10 +1166,10 @@ class MapSpotLayer {
         if (this.detailExtraNote) {
             if (meta.reserved_by) {
                 this.detailExtraNote.textContent = `Direservasi atas nama: ${meta.reserved_by}`;
-                this.detailExtraNote.className = 'rounded-[14px] bg-black/[0.04] px-3.5 py-2.5 text-xs font-medium text-[#1D1D1F] dark:bg-white/[0.07] dark:text-[#F5F5F7]';
+                this.detailExtraNote.className = 'rounded-[14px] bg-black/4 px-3.5 py-2.5 text-xs font-medium text-[#1D1D1F] dark:bg-white/7 dark:text-[#F5F5F7]';
             } else if (spot.reservation_note) {
                 this.detailExtraNote.textContent = spot.reservation_note;
-                this.detailExtraNote.className = 'rounded-[14px] bg-black/[0.04] px-3.5 py-2.5 text-xs font-medium text-[#1D1D1F] dark:bg-white/[0.07] dark:text-[#F5F5F7]';
+                this.detailExtraNote.className = 'rounded-[14px] bg-black/4 px-3.5 py-2.5 text-xs font-medium text-[#1D1D1F] dark:bg-white/7 dark:text-[#F5F5F7]';
             } else {
                 this.detailExtraNote.textContent = '';
                 this.detailExtraNote.className = 'hidden';
@@ -1230,7 +1230,7 @@ class MapSpotLayer {
         for (const photo of photos) {
             const card = document.createElement('button');
             card.type = 'button';
-            card.className = 'group relative h-32 w-48 shrink-0 snap-start overflow-hidden rounded-[14px] border border-black/[0.08] bg-black/[0.04] text-left shadow-sm transition hover:border-[#0284C7]/60 focus:outline-none dark:border-white/[0.1] dark:bg-white/[0.06] dark:hover:border-[#38BDF8]/60';
+            card.className = 'group relative h-32 w-48 shrink-0 snap-start overflow-hidden rounded-[14px] border border-black/8 bg-black/4 text-left shadow-sm transition hover:border-[#0284C7]/60 focus:outline-none dark:border-white/10 dark:bg-white/6 dark:hover:border-[#38BDF8]/60';
 
             const imgUrl = this.resolveAssetUrl(photo.image_path);
             const caption = photo.caption || spot.name;
@@ -1241,7 +1241,7 @@ class MapSpotLayer {
             img.className = 'h-full w-full object-cover transition duration-200 group-hover:scale-105';
 
             const captionBar = document.createElement('div');
-            captionBar.className = 'absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent px-2.5 pt-5 pb-2';
+            captionBar.className = 'absolute inset-x-0 bottom-0 bg-linear-to-t from-slate-950/80 via-slate-950/35 to-transparent px-2.5 pt-5 pb-2';
 
             const captionText = document.createElement('p');
             captionText.className = 'line-clamp-2 text-[11px] font-medium leading-snug text-white';
@@ -1262,7 +1262,7 @@ class MapSpotLayer {
 
     #createPhotoPlaceholderCard(title, subtitle) {
         const box = document.createElement('div');
-        box.className = 'flex h-full min-h-[7.5rem] w-full flex-col items-center justify-center gap-1.5 rounded-[14px] bg-black/[0.04] px-3 py-3 text-center dark:bg-white/[0.06]';
+        box.className = 'flex h-full min-h-30 w-full flex-col items-center justify-center gap-1.5 rounded-[14px] bg-black/4 px-3 py-3 text-center dark:bg-white/6';
 
         const icon = document.createElement('div');
         icon.className = 'flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#0284C7] shadow-sm dark:bg-white/10 dark:text-[#38BDF8]';
@@ -1291,7 +1291,7 @@ class MapSpotLayer {
 
         if (failed) {
             const placeholder = this.#createPhotoPlaceholderCard(caption, path);
-            placeholder.classList.add('h-64', 'w-80', 'sm:w-[28rem]');
+            placeholder.classList.add('h-64', 'w-80', 'sm:w-112');
             this.lightboxContent.appendChild(placeholder);
         } else {
             const img = document.createElement('img');
@@ -1300,7 +1300,7 @@ class MapSpotLayer {
             img.className = 'max-h-[72vh] max-w-[88vw] rounded-[14px] object-contain shadow-2xl';
             img.addEventListener('error', () => {
                 const placeholder = this.#createPhotoPlaceholderCard(caption, path);
-                placeholder.classList.add('h-64', 'w-80', 'sm:w-[28rem]');
+                placeholder.classList.add('h-64', 'w-80', 'sm:w-112');
                 this.lightboxContent.replaceChildren(placeholder);
             });
             this.lightboxContent.appendChild(img);

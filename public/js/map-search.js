@@ -246,14 +246,14 @@ class MapSearchController {
 
             const item = document.createElement('button');
             item.type = 'button';
-            item.className = 'flex w-full flex-col items-start rounded-[14px] px-3 py-2.5 text-left transition hover:bg-black/[0.05] focus:bg-black/[0.06] focus:outline-none dark:hover:bg-white/[0.08] dark:focus:bg-white/[0.1]';
+            item.className = 'flex w-full flex-col items-start rounded-[14px] px-3 py-2.5 text-left transition hover:bg-black/5 focus:bg-black/6 focus:outline-none dark:hover:bg-white/8 dark:focus:bg-white/10';
 
             const title = document.createElement('p');
             title.className = 'w-full truncate text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]';
             title.textContent = spot.name;
 
             const subtitleRow = document.createElement('p');
-            subtitleRow.className = 'mt-0.5 flex w-full items-center gap-1.5 text-[12px] text-[#6E6E73] dark:text-[#98989D]';
+            subtitleRow.className = 'mt-0.5 flex w-full items-center gap-1.5 text-xs text-[#6E6E73] dark:text-[#98989D]';
 
             if (hasLiveStatus) {
                 const dot = document.createElement('span');
@@ -319,7 +319,7 @@ class MapSearchController {
             btn.classList.toggle('text-[#1D1D1F]', !isActive);
             btn.classList.toggle('dark:text-[#F5F5F7]', !isActive);
             btn.classList.toggle('hover:bg-white/95', !isActive);
-            btn.classList.toggle('dark:hover:bg-white/[0.16]', !isActive);
+            btn.classList.toggle('dark:hover:bg-white/16', !isActive);
         }
     }
 
